@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The browser itself blocks any request to another site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Prototipo. Casi todos los valores son supuestos. No es un pronóstico. / Prototype. Almost all values are assumed. This is not a forecast.">
+<link rel="icon" href="data:,">
+<title>Tenjo: un campo de futuros posibles</title>
+<style>
+:root {
+  --paper: #f4f2ea; --grid: #e2dfd2; --card: #fff; --ink: #1a1a1a; --muted: #64635e; --line: #d8d6ce; --night: #14131c;
+  --accent: #a8358e; --recorded: #1f5f99;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 16px/1.5 var(--sans); font-variation-settings: "wdth" 100;
+  background-color: var(--paper); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 46px 46px; }
+html[lang="es"] .en, html[lang="en"] .es, [hidden] { display: none !important; }
+h1, h2, h3 { margin: 0; letter-spacing: -.02em; text-wrap: balance; font-weight: 700; }
+h1 { font-size: 1.75rem; line-height: 1.12; }
+h2 { font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.15; margin-bottom: 12px; max-width: 30em; }
+h3 { font-size: 1rem; letter-spacing: -.01em; margin-bottom: 8px; }
+p { margin: 0 0 12px; }
+a { color: inherit; text-underline-offset: 3px; }
+.caps { font-size: .78rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.measure { max-width: 44rem; }
+.small { font-size: .875rem; color: var(--muted); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card { background: var(--card); border: 2px solid var(--ink); padding: 20px; min-width: 0; }
+
+/* Shell: the title and the four views on the left, the question and the world on the right */
+.shell { display: flex; flex-direction: column; gap: 16px; max-width: 1640px; margin: 0 auto; padding: 16px; }
+.right, .left, .centre { display: contents; }
+.title { order: 1; } .askcard { order: 2; } .stagecard { order: 3; } .modes { order: 4; } .layers { order: 7; }
+#langs { display: flex; gap: 4px; margin: -6px 0 12px -10px; }
+#langs button { font: inherit; font-size: .85rem; min-height: 34px; padding: 4px 10px; background: none; border: 0; color: var(--muted); cursor: pointer; }
+#langs button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 600; }
+.title .lead { margin: 10px 0 12px; font-size: .95rem; color: #4b4a46; }
+.notice { font-weight: 700; font-size: .95rem; margin: 0; padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper); }
+
+.pick { display: block; width: 100%; text-align: left; font: inherit; line-height: 1.3; background: none; border: 0; padding: 9px 12px; margin: 0 0 4px; color: var(--ink); cursor: pointer; }
+.pick b { display: block; font-weight: 700; }
+.pick span { font-size: .85rem; color: var(--muted); }
+.pick:hover { background: var(--paper); }
+.pick[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.pick[aria-pressed="true"] span { color: #c9c8c3; }
+.ground { list-style: none; margin: 0; padding: 12px 16px 5px; font-size: .9rem; display: flex; flex-wrap: wrap; gap: 0 22px; }
+.ground li { display: flex; gap: 10px; align-items: center; margin-bottom: 7px; line-height: 1.3; }
+.ground i { flex: none; width: 16px; height: 16px; border: 2px solid var(--ink); }
+.down { list-style: none; padding: 0; margin: 0; font-size: .9rem; }
+.down a { display: inline-block; padding: 4px 0; }
+
+/* Asking */
+.askcard { padding: 14px 16px 12px; }
+.tabs { display: flex; gap: 0; margin-bottom: 10px; }
+.tabs button { font: inherit; font-size: .9rem; font-weight: 600; padding: 7px 14px; min-height: 38px; background: #fff; border: 2px solid var(--ink); margin-right: -2px; cursor: pointer; color: var(--ink); }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.askrow { display: flex; }
+.askrow input { flex: 1; min-width: 0; min-height: 50px; font: inherit; font-size: 1.05rem; padding: 8px 14px; border: 2px solid var(--ink); border-right: 0; background: #fff; color: var(--ink); border-radius: 0; }
+.askrow button { min-width: 54px; font-size: 1.3rem; background: var(--ink); color: #fff; border: 2px solid var(--ink); cursor: pointer; }
+.ideas { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+.ideas button { font: inherit; font-size: .84rem; line-height: 1.3; text-align: left; padding: 7px 10px; background: var(--paper); border: 1px solid #a3a19a; color: var(--ink); cursor: pointer; }
+.ideas button:hover { border-color: var(--ink); background: #fff; }
+
+/* The stage */
+.stagecard { padding: 0; }
+.stage { position: relative; background: var(--night); overflow: hidden; }
+#stage { display: block; width: 100%; height: 310px; cursor: pointer; }
+.where { position: absolute; top: 12px; right: 12px; background: var(--ink); color: #fff; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 7px 12px; pointer-events: none; }
+#labels { position: absolute; inset: 0; pointer-events: none; }
+.flag { position: absolute; background: #fff; border: 2px solid var(--ink); padding: 4px 9px; font-size: .84rem; line-height: 1.3; font-weight: 700; width: max-content; max-width: 230px; transform: translate(-50%, calc(-100% - 9px)); }
+.flag span { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.flag::after { content: ""; position: absolute; left: calc(50% + var(--dx, 0px)); bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; filter: drop-shadow(0 2px 0 var(--ink)); }
+.flag.below { transform: translate(-50%, 12px); } .flag.below::after { display: none; }
+.flag.fixed { transform: none; max-width: 320px; } .stage.meso .where, .stage.micro .where { display: none; } .flag.fixed::after { display: none; }
+.moment { background: #fff; padding: 12px 16px; border-top: 2px solid var(--ink); position: relative; }
+.moment .caps { margin: 0 26px 4px 0; font-size: .72rem; }
+.moment p { margin: 0; font-size: 1rem; line-height: 1.42; }
+.moment .read { font-size: .82rem; color: var(--muted); margin-top: 6px; }
+.moment .tag { margin-top: 8px; }
+.moment .close { position: absolute; top: 4px; right: 4px; width: 34px; height: 34px; background: none; border: 0; font-size: 1.2rem; line-height: 1; cursor: pointer; color: var(--ink); }
+.choose { display: grid; gap: 10px; padding: 12px 16px; border-top: 2px solid var(--ink); }
+.choose label { font-size: .82rem; }
+.clockbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-top: 2px solid var(--ink); }
+.clockbar input { flex: 1; min-width: 60px; }
+.clockbar output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.clockbar .btn { margin: 0; min-width: 96px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Reading */
+
+/* The rest of the page */
+main { max-width: 1640px; margin: 0 auto; padding: 0 16px; display: grid; gap: 16px; }
+main section { padding: 28px 20px; scroll-margin-top: 12px; }
+label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: 5px; }
+select, form#form input { width: 100%; min-height: 44px; padding: 8px 11px; font: inherit; color: var(--ink); background-color: #fff; border: 2px solid var(--ink); border-radius: 0; }
+select { appearance: none; padding-right: 34px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%); background-size: 6px 6px; background-position: right 18px center, right 12px center; background-repeat: no-repeat; }
+.axes { display: grid; gap: 14px; margin: 20px 0 24px; }
+input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.btn { font: inherit; font-size: .9rem; font-weight: 700; min-height: 44px; padding: 8px 18px; border: 2px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; margin: 0 8px 10px 0; }
+.btn.plain { background: #fff; color: var(--ink); }
+.field { display: grid; gap: 30px 44px; }
+.field > * { min-width: 0; }
+figure { margin: 0; }
+.view { position: relative; }
+.view > svg { display: block; width: 100%; height: auto; }
+svg text { font: 12px var(--sans); fill: var(--muted); font-variant-numeric: tabular-nums; }
+.plot { cursor: crosshair; }
+.gridline { stroke: #e7e5dd; stroke-width: 1; }
+.cursor { position: absolute; left: 0; width: 1px; background: var(--ink); opacity: .5; pointer-events: none; will-change: transform; }
+.run path { fill: none; stroke: #6f6e6a; stroke-width: 1.1; stroke-opacity: .3; stroke-linecap: round; stroke-linejoin: round; transition: stroke-width .2s, stroke-opacity .2s; }
+.run rect { fill: #fff; stroke: #6f6e6a; stroke-opacity: .5; }
+.choosing .run:not(.strong) path { stroke-opacity: .15; }
+.choosing .run:not(.strong) rect { stroke-opacity: .25; }
+.run.strong path { stroke: var(--accent); stroke-width: var(--w, 2); stroke-opacity: var(--o, .9); }
+.run.strong rect { stroke: var(--accent); stroke-opacity: 1; stroke-width: 1.5; }
+.active .halo { fill: none; stroke: #fff; stroke-width: 8; stroke-linejoin: round; }
+.active .line { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.active rect { fill: var(--accent); stroke: #fff; stroke-width: 1.5; }
+.active rect.mark { fill: #fff; stroke: var(--accent); stroke-width: 2.5; }
+@media (prefers-reduced-motion: reduce) { .run path { transition: none; } }
+.tip { position: absolute; pointer-events: none; background: #fff; border: 2px solid var(--ink); padding: 8px 10px; font-size: .8rem; line-height: 1.45; width: 220px; z-index: 2; }
+.tip b { display: block; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 20px; list-style: none; padding: 0; margin: 12px 0 0; font-size: .85rem; color: var(--muted); }
+.key li { display: flex; align-items: center; gap: 8px; }
+.key b { display: inline-block; width: 22px; height: 1px; background: #6f6e6a; }
+.key b.on { height: 3px; background: var(--accent); }
+.sq { flex: none; display: inline-block; width: 11px; height: 11px; background: var(--recorded); }
+.sq.open { background: #fff; border: 2px solid var(--ink); }
+.sq.dash { background: none; border: 1px dashed var(--ink); }
+.stepper { margin-top: 18px; }
+#which { min-height: 4.6em; margin: 0; }
+.sentence { font-size: 1.25rem; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; margin: 16px 0 8px; }
+.feeds { list-style: none; margin: 26px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.feeds li { display: grid; grid-template-columns: 11px 1fr; gap: 2px 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.feeds .sq { margin-top: 7px; }
+.feeds p { margin: 0; grid-column: 2; font-size: .9rem; color: #4b4a46; }
+.feeds .tag { justify-self: start; grid-column: 2; margin: 4px 0 0; }
+summary { cursor: pointer; padding: 10px 0; font-size: .95rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .875rem; width: 100%; min-width: 620px; }
+th, td { text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n { font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-size: .7rem; font-weight: 600; letter-spacing: .04em; line-height: 1.4; text-transform: uppercase; padding: 1px 7px; border: 1px solid #8a8883; background: #fff; color: var(--ink); white-space: nowrap; }
+.tag.recorded { background: var(--recorded); border-color: var(--recorded); color: #fff; }
+.tag.added { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tag.withheld, .tag.pending { border-style: dashed; border-color: var(--ink); }
+.statuses { display: grid; gap: 10px 34px; margin: 18px 0 30px; padding: 0; list-style: none; font-size: .95rem; }
+.statuses .tag { margin-right: 6px; }
+.groups { display: grid; gap: 32px 44px; }
+.values { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.values li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.values .row { display: flex; justify-content: space-between; gap: 16px; }
+.values .row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.values .src { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 3px; font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+.add { display: grid; gap: 36px 44px; margin-top: 20px; }
+#form > div { margin-bottom: 16px; }
+.err { color: #9b1c1c; font-size: .9rem; margin: 4px 0 0; }
+.err:empty { display: none; }
+form#form [aria-invalid="true"] { border-color: #9b1c1c; }
+.done { margin: 14px 0 0; }
+.done:not(:empty) { border-left: 4px solid var(--accent); padding-left: 12px; }
+.record { list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; border-top: 1px solid var(--line); }
+.record li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.record p { margin: 0; }
+footer { max-width: 1640px; margin: 0 auto; padding: 24px 20px 48px; font-size: .875rem; color: #4b4a46; }
+
+@media (max-width: 639px) { .modes .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .modes { padding: 12px; } .layers { padding: 16px; } .stage.meso #stage { height: 540px; } .tabs button { padding: 7px 9px; font-size: .84rem; flex: 1; } }
+@media (min-width: 640px) {
+  #stage { height: 480px; }
+  .choose { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .axes { grid-template-columns: repeat(3, 1fr); }
+  .statuses { grid-template-columns: 1fr 1fr; }
+  .feeds li { grid-template-columns: 11px 1fr auto; }
+  .feeds .tag { grid-column: 3; grid-row: 1; margin: 0; }
+  main section { padding: 34px 32px; }
+}
+@media (min-width: 900px) {
+  .groups, .add { grid-template-columns: 1fr 1fr; }
+  #which { min-height: 3.1em; }
+}
+@media (min-width: 1080px) {
+  .shell { display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .left, .centre, .right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .right { grid-column: 1; grid-row: 1; } .left { grid-column: 1; grid-row: 2; } .centre { grid-column: 2; grid-row: 1 / span 2; }
+  .modes { padding: 8px 8px 4px; } .layers { padding: 12px 20px; }
+  #stage { height: clamp(400px, calc(100vh - 340px), 780px); }
+  .moment { position: absolute; left: 14px; bottom: 14px; width: min(620px, calc(100% - 28px)); border: 2px solid var(--ink); }
+  .stage.meso #stage, .stage.micro #stage { height: clamp(380px, calc(100vh - 416px), 780px); }
+  .stage.macro .moment { left: auto; right: 14px; width: min(390px, 46%); min-height: 132px; }
+  .stage.macro .moment p:not(.caps):not(.read) { font-size: .94rem; }
+  .ideas { margin-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<div class="right">
+  <header class="card title">
+    <div id="langs" role="group" aria-label="Idioma / Language">
+      <button type="button" lang="es" data-lang="es" aria-pressed="true">Español</button>
+      <button type="button" lang="en" data-lang="en" aria-pressed="false">English</button>
+    </div>
+    <h1><span class="es">Tenjo: un campo de futuros posibles</span><span class="en">Tenjo: a field of possible futures</span></h1>
+    <p class="lead"><span class="es">Un modelo pequeño y situado del territorio de Fundación Organizmo. Muestra muchos futuros posibles, uno al lado del otro. Tú puedes cambiar los supuestos y agregar lo que sabes.</span><span class="en">A small, situated model of the land held by Fundación Organizmo. It shows many possible futures, side by side. You can change the assumptions and add what you know.</span></p>
+    <p class="notice" id="notice">Prototipo. Casi todos los valores son supuestos.</p>
+  </header>
+</div>
+
+<div class="centre">
+  <form class="card askcard" id="ask" novalidate autocomplete="off">
+    <div class="tabs" id="tabs" role="group"></div>
+    <div class="askrow">
+      <input type="text" id="question" maxlength="240" enterkeyhint="send">
+      <button type="submit" id="send">→</button>
+    </div>
+    <div class="ideas" id="ideas"></div>
+  </form>
+  <div class="card stagecard">
+    <div class="stage" id="stageBox">
+      <canvas id="stage" role="img"></canvas>
+      <div id="labels" aria-hidden="true"></div>
+      <div class="where" id="where"></div>
+      <div class="moment" id="moment" role="status"></div>
+    </div>
+    <ul class="ground" id="ground"></ul>
+    <div class="choose" id="choose"></div>
+    <div class="clockbar" id="clockbar">
+      <button type="button" class="btn" id="play"></button>
+      <input type="range" id="year" step="1">
+      <label for="year" style="margin:0"><span class="es">Año</span><span class="en">Year</span> <output id="yearOut" for="year"></output></label>
+    </div>
+  </div>
+</div>
+
+<div class="left">
+  <div class="card modes">
+    <div class="picks" id="modes" role="group"></div>
+  </div>
+  <div class="card layers">
+    <ul class="down" id="nav">
+      <li><a href="#campo"><span class="es">Las 108 líneas</span><span class="en">The 108 lines</span></a></li>
+      <li><a href="#observaciones"><span class="es">Los datos</span><span class="en">The data</span></a></li>
+      <li><a href="#valores"><span class="es">De dónde viene cada valor</span><span class="en">Where each value comes from</span></a></li>
+      <li><a href="#agrega"><span class="es">Agrega lo que sabes</span><span class="en">Add what you know</span></a></li>
+    </ul>
+  </div>
+</div>
+</div>
+
+<main>
+<noscript><p>Esta página necesita JavaScript para calcular el modelo. / This page needs JavaScript to run the model.</p></noscript>
+
+<section class="card" id="campo">
+  <h2><span class="es">¿Qué sostiene la <span data-fill="rewilding.es"></span> de la tierra de Organizmo y qué la pone en riesgo?</span><span class="en">What sustains the <span data-fill="rewilding.en"></span> of Organizmo’s land, and what puts it at risk?</span></h2>
+  <p class="measure"><span class="es">Cada línea es una corrida del modelo. Hay 36 futuros y cada uno se corre tres veces, con azar distinto. Elige opciones para ver qué líneas se marcan.</span><span class="en">Each line is one run of the model. There are 36 futures, and each runs three times with different chance. Choose options to see which lines stand out.</span></p>
+  <div class="axes" id="axes"></div>
+  <div class="field">
+    <div>
+      <figure>
+        <figcaption><h3><span class="es">Cobertura vegetal media de la tierra, de 0 a 1</span><span class="en">Average plant cover of the land, from 0 to 1</span></h3></figcaption>
+        <div class="view"><svg class="plot" id="cover" role="img" aria-labelledby="coverName" aria-describedby="describe"></svg><div class="cursor"></div><div class="tip" id="tip" hidden></div></div>
+      </figure>
+      <ul class="key">
+        <li><b></b><span class="es">una corrida</span><span class="en">one run</span></li>
+        <li><b class="on"></b><span class="es">lo que elegiste</span><span class="en">what you chose</span></li>
+        <li><span class="sq open" style="border-radius:50%" aria-hidden="true"></span><span id="markKey"></span></li>
+      </ul>
+      <div class="stepper">
+        <label for="step"><span class="es">Toca una línea, o recórrelas aquí de menor a mayor cobertura final</span><span class="en">Touch a line, or step through them here from lowest to highest final cover</span></label>
+        <input type="range" id="step" min="1" step="1" value="1">
+        <p class="small" id="which"></p>
+      </div>
+      <p class="sentence" id="sentence" role="status"></p>
+      <p class="small" id="sentenceNote"></p>
+    </div>
+    <div>
+      <details>
+        <summary><span class="es">El gráfico en texto y en tabla</span><span class="en">The chart as text and as a table</span></summary>
+        <p id="describe"></p>
+        <div class="scroll" tabindex="0" role="region" id="tableRegion"><table id="table"></table></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="observaciones">
+  <h2><span class="es">Los datos de este prototipo y los que aún le faltan</span><span class="en">The data in this prototype, and the data it still needs</span></h2>
+  <p class="measure" id="oniIntro"></p>
+  <figure>
+    <div class="view"><svg id="oni" role="img" aria-labelledby="oniName" aria-describedby="oniIntro"></svg></div>
+    <ul class="key" id="oniKey"></ul>
+  </figure>
+  <ul class="feeds" id="feeds"></ul>
+</section>
+
+<section class="card" id="valores">
+  <h2><span class="es">De dónde viene cada valor</span><span class="en">Where each value comes from</span></h2>
+  <p class="measure" id="tally"></p>
+  <ul class="statuses" id="statuses"></ul>
+  <details id="all">
+    <summary><span class="es">Ver todos los valores, con su fuente y su estado</span><span class="en">See every value, with its source and status</span></summary>
+    <div class="groups" id="groups"></div>
+  </details>
+</section>
+
+<section class="card" id="agrega">
+  <h2><span class="es">Agrega lo que sabes</span><span class="en">Add what you know</span></h2>
+  <p class="measure"><span class="es">Cambia un supuesto y el modelo se calcula de nuevo. Tus cambios se quedan en esta página y se borran al recargar.</span><span class="en">Change an assumption and the model runs again. Your changes stay on this page and disappear when you reload.</span></p>
+  <div class="add">
+    <form id="form" novalidate autocomplete="off">
+      <div>
+        <label for="pick"><span class="es">Supuesto que quieres cambiar</span><span class="en">Assumption you want to change</span></label>
+        <select id="pick" aria-describedby="now"></select>
+        <p class="small" id="now"></p>
+      </div>
+      <div>
+        <label for="value"><span class="es">Nuevo valor</span><span class="en">New value</span></label>
+        <input type="text" id="value" inputmode="decimal" aria-describedby="range valueErr" required>
+        <p class="small" id="range" style="margin:4px 0 0"></p>
+        <p class="err" id="valueErr"></p>
+      </div>
+      <div>
+        <label for="why"><span class="es">Por qué, en una línea</span><span class="en">Why, in one line</span></label>
+        <input type="text" id="why" maxlength="200" aria-describedby="whyErr" required>
+        <p class="err" id="whyErr"></p>
+      </div>
+      <div>
+        <label for="who"><span class="es">Tu nombre o usuario (opcional)</span><span class="en">Your name or user name (optional)</span></label>
+        <input type="text" id="who" maxlength="60">
+      </div>
+      <button class="btn" type="submit"><span class="es">Agregar y recalcular</span><span class="en">Add and recompute</span></button>
+      <button class="btn plain" type="button" id="restore"><span class="es">Volver a los supuestos iniciales</span><span class="en">Restore the starting assumptions</span></button>
+      <div class="done" id="done" role="status"></div>
+    </form>
+    <div>
+      <h3><span class="es">Registro de cambios</span><span class="en">Record of changes</span></h3>
+      <ol class="record" id="record" reversed></ol>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span class="es">Hecho por Lex con Fundación Organizmo, Tenjo. Esta página no recoge datos.</span>
+  <span class="en">Made by Lex with Fundación Organizmo, Tenjo. This page collects no data.</span>
+</footer>
+
+<script>
+'use strict';
+
+/* 0. WORDS FOR ORGANIZMO TO CONFIRM. Change them here and the page follows. See REPORT.md. */
+const FILL = {
+  rewilding:  { es: 'renaturalización', en: 'rewilding' },
+  contributes: { es: 'Lo que Organizmo decida aportar.', en: 'What Organizmo chooses to contribute.' },
+};
+
+/* 1. WHAT IS RECORDED. NOAA's Oceanic Niño Index for November to January, 1996 to 2025.
+   Each value is how much warmer (+) or cooler (-) than normal the Pacific was, in °C.
+   https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt, read on 17 December 2026. */
+const ONI = { first: 1996, warm: 0.5, link: 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt',
+  values: [-0.41, 2.37, -1.47, -1.53, -0.78, -0.32, 1.08, 0.29, 0.71, -0.82, 0.88, -1.72, -0.79, 1.5, -1.48, -0.92, -0.03, -0.11, 0.8, 2.59, -0.37, -0.76, 1.05, 0.75, -1.06, -0.83, -0.7, 1.99, -0.43, -0.6] };
+const NINO_YEARS = ONI.values.filter(v => v >= ONI.warm).length;
+
+/* ASSUMPTIONS. Every value the model uses, each with its source and its status.
+   One is recorded: how often El Niño came. All the others are assumed.
+   "range" is what the form accepts. Entries without a range can be seen but not changed. */
+const LEX = { es: 'Lex, diciembre de 2026', en: 'Lex, December 2026' };
+const ASSUMPTIONS = {
+  // The land
+  startCover:   { group: 'land', value: 0.4,  source: LEX, status: 'assumed', range: [0.05, 0.95], name: { es: 'Cobertura inicial de cada parche', en: 'Starting cover of each patch' } },
+  waterNeed:    { group: 'land', value: 0.9,  source: LEX, status: 'assumed', range: [0.3, 1.5], name: { es: 'Agua que necesitan las plantas para crecer', en: 'Water plants need in order to grow' } },
+  lossRate:     { group: 'land', value: 0.7,  source: LEX, status: 'assumed', range: [0, 2], name: { es: 'Rapidez con que se pierde cobertura si falta agua', en: 'How fast cover is lost when water is short' } },
+  neighbours:   { group: 'land', value: 0.5,  source: LEX, status: 'assumed', range: [0, 2], name: { es: 'Impulso que dan los parches vecinos', en: 'Boost from neighbouring patches' } },
+  patchChance:  { group: 'land', value: 0.03, source: LEX, status: 'assumed', range: [0, 0.2], name: { es: 'Variación al azar en cada parche', en: 'Random variation in each patch' } },
+  columns:      { group: 'land', value: 8,    source: LEX, status: 'assumed', name: { es: 'Parches a lo ancho', en: 'Patches across' } },
+  rows:         { group: 'land', value: 5,    source: LEX, status: 'assumed', name: { es: 'Parches a lo alto', en: 'Patches down' } },
+  // Data centre: how much it takes from the shared water, and from when
+  pressure_none:      { group: 'dataCentre', value: 0,    source: LEX, status: 'assumed', name: { es: 'Presión sobre el agua: no construido', en: 'Pressure on water: not built' } },
+  pressure_announced: { group: 'dataCentre', value: 0.2,  source: LEX, status: 'assumed', range: [0, 1], name: { es: 'Presión sobre el agua: como se anunció, o aplazado', en: 'Pressure on water: as announced, or delayed' } },
+  pressure_scaled:    { group: 'dataCentre', value: 0.3,  source: LEX, status: 'assumed', range: [0, 1], name: { es: 'Presión sobre el agua: ampliado', en: 'Pressure on water: scaled up' } },
+  arrival_announced:  { group: 'dataCentre', value: 2028, source: LEX, status: 'assumed', range: [2028, 2040], whole: true, name: { es: 'Año de llegada: como se anunció, o ampliado', en: 'Year of arrival: as announced, or scaled up' } },
+  arrival_delayed:    { group: 'dataCentre', value: 2031, source: LEX, status: 'assumed', range: [2028, 2040], whole: true, name: { es: 'Año de llegada: aplazado', en: 'Year of arrival: delayed' } },
+  // Climate
+  rain_wetter:      { group: 'climate', value: 1.1,  source: LEX, status: 'assumed', range: [0, 2], name: { es: 'Lluvia anual: más húmedo', en: 'Yearly rainfall: wetter' } },
+  rain_now:         { group: 'climate', value: 1,    source: LEX, status: 'assumed', range: [0, 2], name: { es: 'Lluvia anual: como ahora', en: 'Yearly rainfall: as now' } },
+  rain_drier:       { group: 'climate', value: 0.9,  source: LEX, status: 'assumed', range: [0, 2], name: { es: 'Lluvia anual: más seco', en: 'Yearly rainfall: drier' } },
+  ninoShare:        { group: 'climate', value: NINO_YEARS / ONI.values.length, status: 'recorded', link: ONI.link,
+    source: { es: 'NOAA, índice ONI, noviembre a enero, 1996 a 2025', en: 'NOAA, ONI index, November to January, 1996 to 2025' },
+    show: { es: `${NINO_YEARS} de ${ONI.values.length}`, en: `${NINO_YEARS} of ${ONI.values.length}` }, name: { es: 'Años con El Niño', en: 'Years with El Niño' } },
+  dryTimes_wetter:  { group: 'climate', value: 0.5,  source: LEX, status: 'assumed', range: [0, 3], name: { es: 'Años secos por cada año de El Niño: más húmedo', en: 'Dry years for each El Niño year: wetter' } },
+  dryTimes_now:     { group: 'climate', value: 1,    source: LEX, status: 'assumed', range: [0, 3], name: { es: 'Años secos por cada año de El Niño: como ahora', en: 'Dry years for each El Niño year: as now' } },
+  dryTimes_drier:   { group: 'climate', value: 1.5,  source: LEX, status: 'assumed', range: [0, 3], name: { es: 'Años secos por cada año de El Niño: más seco', en: 'Dry years for each El Niño year: drier' } },
+  dryYearLoss:      { group: 'climate', value: 0.25, source: LEX, status: 'assumed', range: [0, 1], name: { es: 'Lluvia que se pierde en un año seco', en: 'Rainfall lost in a dry year' } },
+  rainChance:       { group: 'climate', value: 0.05, source: LEX, status: 'assumed', range: [0, 0.3], name: { es: 'Variación al azar de la lluvia cada año', en: 'Random variation in rainfall each year' } },
+  // Community response
+  retained_now:           { group: 'response', value: 0,    source: LEX, status: 'assumed', range: [0, 1], name: { es: 'Agua que retiene la tierra: como ahora', en: 'Water the land retains: as now' } },
+  retained_conservation:  { group: 'response', value: 0.1,  source: LEX, status: 'assumed', range: [0, 1], name: { es: 'Agua que retiene la tierra: conservación', en: 'Water the land retains: conservation' } },
+  retained_regenerative:  { group: 'response', value: 0.2,  source: LEX, status: 'assumed', range: [0, 1], name: { es: 'Agua que retiene la tierra: regenerativa', en: 'Water the land retains: regenerative' } },
+  recovery_now:           { group: 'response', value: 0.04, source: LEX, status: 'assumed', range: [0, 0.5], name: { es: 'Recuperación anual: como ahora', en: 'Yearly recovery: as now' } },
+  recovery_conservation:  { group: 'response', value: 0.06, source: LEX, status: 'assumed', range: [0, 0.5], name: { es: 'Recuperación anual: conservación', en: 'Yearly recovery: conservation' } },
+  recovery_regenerative:  { group: 'response', value: 0.08, source: LEX, status: 'assumed', range: [0, 0.5], name: { es: 'Recuperación anual: regenerativa', en: 'Yearly recovery: regenerative' } },
+  // Time, chance and how the runs are read
+  firstYear:    { group: 'reading', value: 2027, source: LEX, status: 'assumed', whole: true, name: { es: 'Primer año', en: 'First year' } },
+  lastYear:     { group: 'reading', value: 2040, source: LEX, status: 'assumed', whole: true, name: { es: 'Último año', en: 'Last year' } },
+  seeds:        { group: 'reading', value: [1, 2, 3], source: LEX, status: 'assumed', name: { es: 'Semillas del azar, una por corrida', en: 'Random seeds, one per run' } },
+  fallingYears: { group: 'reading', value: 3,    source: LEX, status: 'assumed', range: [2, 8], whole: true, name: { es: 'Años seguidos de caída que marcan un umbral', en: 'Years of falling in a row that mark a threshold' } },
+  beforeYear:   { group: 'reading', value: 2035, source: LEX, status: 'assumed', range: [2029, 2040], whole: true, name: { es: 'Año que usa la frase bajo el gráfico', en: 'Year used in the sentence under the chart' } },
+};
+
+/* 2. THE MODEL. 40 patches of land, one number each: plant cover, from 0 to 1. */
+const AXES = {
+  dataCentre: ['none', 'delayed', 'announced', 'scaled'],
+  climate:    ['wetter', 'now', 'drier'],
+  response:   ['now', 'conservation', 'regenerative'],
+};
+const val = key => ASSUMPTIONS[key].value;
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const average = list => list.reduce((sum, x) => sum + x, 0) / list.length;
+
+// The same seed always gives the same sequence of numbers between 0 and 1 (mulberry32).
+function seededRandom(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// What the data centre takes from the shared water in a given year.
+function pressure(option, year) {
+  if (option === 'none') return val('pressure_none');
+  const arrives = option === 'delayed' ? val('arrival_delayed') : val('arrival_announced');
+  const amount = option === 'scaled' ? val('pressure_scaled') : val('pressure_announced');
+  return year >= arrives ? amount : 0;
+}
+
+// Cover of the patches above, below, left and right.
+function neighbourCover(patches, i) {
+  const columns = val('columns'), rows = val('rows'), x = i % columns, y = Math.floor(i / columns), near = [];
+  if (x > 0) near.push(patches[i - 1]);
+  if (x < columns - 1) near.push(patches[i + 1]);
+  if (y > 0) near.push(patches[i - columns]);
+  if (y < rows - 1) near.push(patches[i + columns]);
+  return average(near);
+}
+
+function runModel(future, seed) {
+  const random = seededRandom(seed), wobble = size => (random() * 2 - 1) * size;
+  let patches = Array(val('columns') * val('rows')).fill(val('startCover'));
+  const run = { future, seed, patches: [patches], cover: [average(patches)], water: [null], dry: [false], taken: [0], threshold: null };
+  let falling = 0;
+  for (let year = val('firstYear') + 1; year <= val('lastYear'); year++) {
+    // Water = rainfall, minus the data centre, plus what the community's response retains.
+    // The chance of a dry year starts from how often El Niño was recorded.
+    const dryYear = random() < val('ninoShare') * val('dryTimes_' + future.climate);
+    const rain = val('rain_' + future.climate) + wobble(val('rainChance')) - (dryYear ? val('dryYearLoss') : 0);
+    const taken = pressure(future.dataCentre, year);
+    const water = Math.max(0, rain - taken + val('retained_' + future.response));
+    const spare = water - val('waterNeed');
+    // With enough water a patch grows, faster beside greener neighbours. Without it, it shrinks.
+    const before = patches;
+    patches = before.map((cover, i) => {
+      const change = spare >= 0
+        ? val('recovery_' + future.response) * (1 + val('neighbours') * neighbourCover(before, i)) * (1 - cover)
+        : val('lossRate') * spare * cover;
+      return clamp(cover + change + wobble(val('patchChance')), 0, 1);
+    });
+    const now = average(patches);
+    // Threshold: the first year in which cover has fallen several years in a row.
+    falling = now < run.cover[run.cover.length - 1] ? falling + 1 : 0;
+    if (falling >= val('fallingYears') && run.threshold === null) run.threshold = year;
+    run.patches.push(patches); run.cover.push(now); run.water.push(water); run.dry.push(dryYear); run.taken.push(taken);
+  }
+  return run;
+}
+
+// 4 x 3 x 3 = 36 futures, 3 seeds each = 108 runs.
+function runAll() {
+  const runs = [];
+  for (const dataCentre of AXES.dataCentre) for (const climate of AXES.climate) for (const response of AXES.response)
+    for (const seed of val('seeds')) runs.push(runModel({ dataCentre, climate, response }, seed));
+  return runs;
+}
+
+/* 3. WORDS in both languages (the longer texts are in the HTML above). */
+let lang = 'es';
+const t = pair => typeof pair === 'function' ? t(pair()) : pair[lang];
+const number = (x, digits = 2) => x.toLocaleString(lang === 'es' ? 'es-CO' : 'en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const showValue = (key, value) => ASSUMPTIONS[key]?.show ? t(ASSUMPTIONS[key].show) : Array.isArray(value) ? value.join(', ')
+  : value >= 1000 ? String(value) // years carry no thousands separator
+  : value.toLocaleString(lang === 'es' ? 'es-CO' : 'en-GB', { maximumFractionDigits: 4 });
+
+const AXIS_NAMES = {
+  dataCentre: { es: 'Centro de datos', en: 'Data centre' },
+  climate:    { es: 'Clima', en: 'Climate' },
+  response:   { es: 'Respuesta de la comunidad', en: 'Community response' },
+};
+const OPTIONS = {
+  dataCentre: {
+    none: { es: 'No construido', en: 'Not built' },
+    delayed: () => ({ es: `Aplazado a ${val('arrival_delayed')}`, en: `Delayed to ${val('arrival_delayed')}` }),
+    announced: { es: 'Construido como se anunció', en: 'Built as announced' },
+    scaled: { es: 'Ampliado', en: 'Scaled up' },
+  },
+  climate: {
+    wetter: { es: 'Más húmedo', en: 'Wetter' },
+    now: { es: 'Como ahora', en: 'As now' },
+    drier: { es: 'Más seco, con más años de El Niño', en: 'Drier, with more El Niño years' },
+  },
+  response: {
+    now: { es: 'Como ahora', en: 'As now' },
+    conservation: { es: 'Conservación', en: 'Conservation' },
+    regenerative: { es: 'Regenerativa', en: 'Regenerative' },
+  },
+};
+const GROUPS = {
+  dataCentre: AXIS_NAMES.dataCentre, climate: AXIS_NAMES.climate, response: AXIS_NAMES.response,
+  land: { es: 'La tierra', en: 'The land' },
+  reading: { es: 'Tiempo, azar y lectura', en: 'Time, chance and reading' },
+};
+const STATUS = {
+  recorded: { name: { es: 'Registrado', en: 'Recorded' }, means: { es: 'Medido o documentado, con un enlace.', en: 'Measured or documented, with a link.' } },
+  modelled: { name: { es: 'Modelado', en: 'Modelled' }, means: { es: 'Calculado por este modelo.', en: 'Computed by this model.' } },
+  assumed:  { name: { es: 'Supuesto', en: 'Assumed' }, means: { es: 'Elegido por una persona para que el modelo funcione.', en: 'Chosen by a person to make the model run.' } },
+  withheld: { name: { es: 'Reservado o no conocido', en: 'Withheld or not known' }, means: { es: 'Importa, y el modelo no lo contiene.', en: 'It matters, and the model does not hold it.' } },
+  pending:  { hidden: true, name: { es: 'Aún no conectado', en: 'Not yet connected' } },
+  added:    { name: { es: 'Agregado por un participante', en: 'Added by a participant' }, means: { es: 'Un supuesto que alguien cambió en esta página.', en: 'An assumption someone changed on this page.' } },
+};
+const MODEL = { es: 'este modelo', en: 'this model' };
+const MODELLED = [
+  { es: 'Cobertura de cada parche y cobertura media, por año', en: 'Cover of each patch and average cover, by year' },
+  { es: 'Agua disponible para la tierra, por año', en: 'Water available to the land, by year' },
+  { es: 'Año en que una corrida cruza un umbral', en: 'Year in which a run crosses a threshold' },
+  { es: 'Cuenta de futuros en la frase bajo el gráfico', en: 'Count of futures in the sentence under the chart' },
+];
+// What is connected to this page and what is not. "pending" feeds are named so nobody thinks they are in the model.
+const FEEDS = [
+  { name: { es: 'UPRA · Zonas de protección para la producción de alimentos', en: 'UPRA · Food-production protection zones' }, status: 'recorded', link: 'https://www.datos.gov.co/d/sxnx-japy',
+    what: () => ({ es: `${ZONES.hectares.toLocaleString('es-CO')} hectáreas en Tenjo, publicadas en noviembre de 2025. Solo se ven en la vista Territorio. En octubre de 2026 la prensa informó que el ministerio firmó la derogación de la declaratoria posterior para Tenjo, así que pueden no estar vigentes.`,
+      en: `${ZONES.hectares.toLocaleString('en-GB')} hectares in Tenjo, published in November 2025. Shown in the Territory view only. In October 2026 the press reported that the ministry signed the repeal of Tenjo’s later declaration, so the zones may no longer be in force.` }),
+    more: { link: 'https://www.valoraanalitik.com/?p=616853', name: { es: 'La nota de prensa', en: 'The press report' } } },
+  { name: { es: 'IDEAM · Catálogo nacional de estaciones', en: 'IDEAM · National station catalogue' }, status: 'recorded', link: 'https://www.datos.gov.co/d/hp9r-jxuu',
+    what: () => ({ es: `${STATIONS.length} estaciones en Tenjo, ${ACTIVE} activas. Solo se ven en la vista Territorio.`, en: `${STATIONS.length} stations in Tenjo, ${ACTIVE} active. Shown in the Territory view only.` }) },
+  { name: { es: 'NOAA · Índice Oceánico de El Niño', en: 'NOAA · Oceanic Niño Index' }, status: 'recorded', link: ONI.link,
+    what: { es: `${NINO_YEARS} de ${ONI.values.length} años con El Niño, de 1996 a 2025. Es el único dato registrado que entra en el modelo.`, en: `${NINO_YEARS} of ${ONI.values.length} years with El Niño, 1996 to 2025. This is the only recorded data that enters the model.` } },
+  { name: { es: 'IDEAM · Series de lluvia', en: 'IDEAM · Rainfall series' }, status: 'pending', what: { es: 'La lluvia medida en Tenjo. Por ahora el modelo la supone.', en: 'Rainfall measured in Tenjo. For now the model assumes it.' } },
+  { name: { es: 'CHIRPS · Lluvia estimada por satélite', en: 'CHIRPS · Rainfall estimated from satellites' }, status: 'pending', what: { es: 'Una serie larga de lluvia, también donde no hay estaciones.', en: 'A long rainfall series that also covers places without stations.' } },
+  { name: { es: 'Sentinel-2 · Imágenes de satélite', en: 'Sentinel-2 · Satellite images' }, status: 'pending', what: { es: 'La cobertura vegetal observada. Por ahora el modelo supone la inicial.', en: 'Observed plant cover. For now the model assumes where it starts.' } },
+  { name: { es: 'IGAC · Cartografía oficial', en: 'IGAC · Official mapping' }, status: 'pending', what: { es: 'El límite del municipio y los suelos.', en: 'The municipal boundary and soils.' } },
+  { name: { es: 'Fundación Organizmo', en: 'Fundación Organizmo' }, status: 'pending', what: FILL.contributes },
+];
+// What the model does not hold. The ask box answers with these when someone asks.
+const MISSING = [
+  { what: { es: 'El uso de agua del centro de datos.', en: 'The data centre’s water use.' }, why: { es: 'La empresa desarrolladora no lo ha divulgado.', en: 'Not disclosed by the developer.' } },
+  { what: { es: 'Los manantiales y pozos en la tierra y sus alrededores.', en: 'Springs and wells on and around the land.' }, why: { es: 'No están en ningún mapa público.', en: 'Not in any public map.' } },
+  { what: { es: 'La demanda de electricidad de Tenjo.', en: 'Tenjo’s electricity demand.' }, why: { es: 'No hay una cifra pública a nivel municipal.', en: 'No public figure at municipal level.' } },
+];
+
+/* 4. STATE. In memory only: nothing is stored or sent. */
+const START = Object.fromEntries(Object.entries(ASSUMPTIONS).map(([key, a]) => [key, { value: a.value, source: a.source, status: a.status }]));
+const chosen = { dataCentre: 'all', climate: 'all', response: 'all' };
+const record = [];
+let runs = runAll();
+let picked = null;   // the run chosen by click, touch or the stepping control
+let hovered = null;  // the run under the mouse
+let clock = null;     // years since the first one; has decimals while it plays
+let playing = null;
+const second = { dataCentre: 'announced', response: 'now' }; // the choices of future B
+let outcome = null;  // what the last change did
+
+const $ = id => document.getElementById(id);
+const fits = run => lit ? lit.has(futureKey(run)) : Object.keys(AXES).every(axis => chosen[axis] === 'all' || run.future[axis] === chosen[axis]);
+const anyChosen = () => lit !== null || Object.values(chosen).some(option => option !== 'all');
+const last = list => list[list.length - 1];
+const years = () => { const list = []; for (let y = val('firstYear'); y <= val('lastYear'); y++) list.push(y); return list; };
+const optionName = (axis, option) => t(OPTIONS[axis][option]);
+const shortName = (axis, option) => lowerFirst(optionName(axis, option)).split(',')[0]; // "drier", without the El Niño clause
+const futureKey = run => Object.values(run.future).join('|');
+const selectedRuns = () => runs.filter(fits);
+const byCover = () => selectedRuns().sort((a, b) => last(a.cover) - last(b.cover));
+const lowerFirst = text => text[0].toLowerCase() + text.slice(1);
+
+// Groups runs into futures: one entry per future, with its three runs.
+function futuresOf(list) {
+  const map = new Map();
+  for (const run of list) { const k = futureKey(run); if (!map.has(k)) map.set(k, []); map.get(k).push(run); }
+  return [...map.values()];
+}
+const crossesEarly = run => run.threshold !== null && run.threshold < val('beforeYear');
+const crossing = list => futuresOf(list).filter(future => future.some(crossesEarly));
+
+/* Small helper to build HTML or SVG elements. Text always goes in as text, never as HTML. */
+function el(tag, attributes = {}, ...children) {
+  const svg = ['svg', 'g', 'path', 'line', 'circle', 'rect', 'text', 'title', 'desc', 'tspan'].includes(tag);
+  const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+const tag = status => el('span', { class: 'tag ' + status }, t(STATUS[status].name));
+
+/* 5. THE SENTENCE, computed from the runs. */
+function sentence() {
+  const list = selectedRuns(), futures = futuresOf(list), crossed = crossing(list);
+  const n = crossed.length, total = futures.length, before = val('beforeYear');
+  if (total === 1) {
+    const c = futures[0].filter(crossesEarly).length, all = futures[0].length;
+    return t(n ? { es: `Este futuro cruza un umbral antes de ${before} en ${c} de sus ${all} corridas.`, en: `This future crosses a threshold before ${before} in ${c} of its ${all} runs.` }
+               : { es: `Este futuro no cruza un umbral antes de ${before}.`, en: `This future does not cross a threshold before ${before}.` });
+  }
+  const set = anyChosen() ? { es: 'futuros elegidos', en: 'chosen futures' } : { es: 'futuros', en: 'futures' };
+  if (n === 0) return t({ es: `Ninguno de los ${total} ${set.es} cruza un umbral antes de ${before}.`, en: `None of the ${total} ${set.en} crosses a threshold before ${before}.` });
+  const head = t({ es: `${n} de ${total} ${set.es} ${n === 1 ? 'cruza' : 'cruzan'} un umbral antes de ${before}.`, en: `${n} of ${total} ${set.en} ${n === 1 ? 'crosses' : 'cross'} a threshold before ${before}.` });
+  if (n === total) return head;
+
+  return `${head} ${inCommon(crossed, Object.keys(AXES).filter(axis => chosen[axis] === 'all'), {})}`;
+}
+// What do these futures have in common, on the axes that are still open?
+function inCommon(list, open, limits) {
+  const n = list.length, shared = [], counts = [];
+  for (const axis of open) {
+    const possible = limits[axis] || AXES[axis], found = AXES[axis].filter(option => list.some(f => f[0].future[axis] === option));
+    for (const option of found) counts.push({ axis, option, n: list.filter(f => f[0].future[axis] === option).length });
+    if (found.length === possible.length) continue;
+    const built = axis === 'dataCentre' && found.length === 3 && !found.includes('none');
+    const names = built ? [t({ es: 'construido, en cualquiera de sus formas', en: 'built, in any of its forms' })] : found.map(o => shortName(axis, o));
+    shared.push(`${t(AXIS_NAMES[axis])}: ${names.join(t({ es: ' o ', en: ' or ' }))}.`);
+  }
+  if (shared.length) {
+    if (n === 1) return shared.join(' ');
+    const lead = n === 2 ? t({ es: 'Ambos tienen esto en común.', en: 'Both have this in common.' }) : t({ es: `Los ${n} tienen esto en común.`, en: `All ${n} have this in common.` });
+    return `${lead} ${shared.join(' ')}`;
+  }
+  const top = counts.sort((a, b) => b.n - a.n)[0];
+  if (!top || n === 1) return '';
+  return t({
+    es: `No comparten una sola opción. La más frecuente es «${t(AXIS_NAMES[top.axis])}: ${shortName(top.axis, top.option)}», en ${top.n} de ${n}.`,
+    en: `They share no single option. The most frequent is “${t(AXIS_NAMES[top.axis])}: ${shortName(top.axis, top.option)}”, in ${top.n} of ${n}.` });
+}
+
+/* 6. THE CHART of plant cover. */
+const charts = {};
+// A smooth curve through every yearly value. It never rises above or falls below the two years it joins,
+// so the shape adds no peak or dip that the model did not compute.
+function curve(points) {
+  const n = points.length, slope = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
+  const lean = points.map((_, i) => {
+    if (i === 0) return slope[0];
+    if (i === n - 1) return slope[n - 2];
+    const a = slope[i - 1], b = slope[i];
+    return a * b <= 0 ? 0 : Math.sign(a) * Math.min(Math.abs(a + b) / 2, 3 * Math.abs(a), 3 * Math.abs(b));
+  });
+  const at = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  return points.map(([x, y], i) => {
+    if (i === 0) return 'M' + at(x, y);
+    const [px, py] = points[i - 1], third = (x - px) / 3;
+    return `C${at(px + third, py + lean[i - 1] * third)} ${at(x - third, y - lean[i] * third)} ${at(x, y)}`;
+  }).join('');
+}
+function drawChart(id, key, top, height, titleText) {
+  const svg = $(id), W = Math.max(280, svg.parentNode.clientWidth), box = { left: 36, right: W - 12, top: 12, bottom: height - 28 };
+  const list = years(), x = i => box.left + (box.right - box.left) * i / (list.length - 1), y = v => box.bottom - (box.bottom - box.top) * v / top;
+  svg.setAttribute('viewBox', `0 0 ${W} ${height}`);
+  svg.replaceChildren(el('title', { id: id + 'Name' }, titleText));
+  const ticks = top <= 1 ? [0, 0.25, 0.5, 0.75, 1] : Array.from({ length: Math.round(top / 0.5) + 1 }, (_, i) => i * 0.5);
+  for (const v of ticks) svg.append(el('line', { class: 'gridline', x1: box.left, x2: box.right, y1: y(v), y2: y(v) }), el('text', { x: box.left - 8, y: y(v) + 4, 'text-anchor': 'end' }, showValue('', v)));
+  list.forEach((year, i) => {
+    const end = list.length - 1;
+    if (i !== 0 && i !== end && (year % 5 || i < 2 || end - i < 2)) return; // first, last and every fifth year
+    svg.append(el('text', { x: x(i), y: height - 6, 'text-anchor': i === end ? 'end' : i === 0 ? 'start' : 'middle' }, String(year)));
+  });
+  const path = run => curve(run[key].flatMap((v, i) => v === null ? [] : [[x(i), y(v)]]));
+  const groups = runs.map(run => {
+    const g = el('g', { class: 'run' }, el('path', { d: path(run) }));
+    if (key === 'cover' && run.threshold !== null) { const i = run.threshold - list[0]; g.append(el('rect', { x: x(i) - 2.5, y: y(run[key][i]) - 2.5, width: 5, height: 5, rx: 2.5 })); }
+    svg.append(g);
+    return g;
+  });
+  const active = el('g', { class: 'active' });
+  svg.append(active);
+  const cursor = svg.nextElementSibling; // a separate layer, so the year can move without repainting the lines
+  Object.assign(cursor.style, { top: `${box.top - 8}px`, height: `${box.bottom - box.top + 8}px` });
+  charts[id] = { svg, key, x, y, box, path, groups, active, cursor, first: list[0] };
+}
+
+// Changes weights only. Nothing is redrawn and nothing moves.
+function weighLines() {
+  const on = anyChosen(), count = selectedRuns().length, run = hovered || picked;
+  for (const c of Object.values(charts)) {
+    c.svg.style.setProperty('--w', count > 40 ? 1.6 : count > 12 ? 1.9 : 2.4);
+    c.svg.style.setProperty('--o', count > 40 ? .6 : count > 12 ? .75 : .95);
+    c.svg.classList.toggle('choosing', on);
+    c.groups.forEach((g, i) => g.classList.toggle('strong', on && fits(runs[i])));
+    c.active.replaceChildren();
+    if (!run) continue;
+    const end = run[c.key].length - 1;
+    c.active.append(el('path', { class: 'halo', d: c.path(run) }), el('path', { class: 'line', d: c.path(run) }));
+    if (c.key === 'cover' && run.threshold !== null) { const i = run.threshold - c.first; c.active.append(el('rect', { class: 'mark', x: c.x(i) - 5, y: c.y(run[c.key][i]) - 5, width: 10, height: 10, rx: 5 })); }
+    c.active.append(el('rect', { x: c.x(end) - 4.5, y: c.y(run[c.key][end]) - 4.5, width: 9, height: 9, rx: 4.5 }));
+  }
+}
+
+// Finds the line closest to the pointer. Chosen lines win when two are almost as close.
+function nearest(chart, event) {
+  const rect = chart.svg.getBoundingClientRect(), scale = chart.svg.viewBox.baseVal.width / rect.width;
+  const px = (event.clientX - rect.left) * scale, py = (event.clientY - rect.top) * scale;
+  const steps = runs[0].cover.length - 1, at = clamp((px - chart.box.left) / (chart.box.right - chart.box.left) * steps, 0, steps);
+  const i = Math.min(Math.floor(at), steps - 1);
+  let best = null, bestDistance = 48;
+  for (const run of runs) {
+    const a = run[chart.key][i] ?? run[chart.key][i + 1], b = run[chart.key][i + 1];
+    const distance = Math.abs(chart.y(a + (b - a) * (at - i)) - py) + (anyChosen() && !fits(run) ? 14 : 0);
+    if (distance < bestDistance) { best = run; bestDistance = distance; }
+  }
+  return best;
+}
+function showTip(run, event) {
+  const tip = $('tip'), area = tip.parentNode.getBoundingClientRect();
+  tip.hidden = !run;
+  if (!run) return;
+  tip.replaceChildren(...Object.keys(AXES).map(axis => el('span', {}, `${optionLabel(axis, run)}`, el('br'))),
+    el('b', {}, `${t({ es: 'Cobertura en', en: 'Cover in' })} ${val('lastYear')}: ${number(last(run.cover))}`), t(STATUS.modelled.name));
+  const x = event.clientX - area.left, y = event.clientY - area.top;
+  tip.style.left = clamp(x > area.width / 2 ? x - 236 : x + 16, 0, Math.max(0, area.width - 220)) + 'px';
+  tip.style.top = Math.max(0, y - tip.offsetHeight - 14) + 'px';
+}
+const optionLabel = (axis, run) => `${t(AXIS_NAMES[axis])}: ${lowerFirst(optionName(axis, run.future[axis]))}`;
+
+/* 7. ONE FUTURE: its choices and its numbers. */
+function showFuture() {
+  const ordered = byCover(), run = hovered || picked, step = $('step');
+  step.max = ordered.length;
+  if (picked && ordered.includes(picked)) step.value = ordered.indexOf(picked) + 1;
+  step.setAttribute('aria-valuetext', run ? describeRun(run) : t({ es: 'Ninguna línea elegida', en: 'No line chosen' }));
+  const place = run && (ordered.includes(run) ? t({ es: `Línea ${ordered.indexOf(run) + 1} de ${ordered.length}`, en: `Line ${ordered.indexOf(run) + 1} of ${ordered.length}` }) : t({ es: 'Línea fuera de lo que elegiste', en: 'A line outside what you chose' }));
+  $('which').textContent = run ? `${place}. ${describeRun(run)}` : t({ es: 'Aún no has elegido una línea.', en: 'You have not chosen a line yet.' });
+  setClock(clock); // the stage follows the line shown here
+}
+const describeRun = run => `${Object.keys(AXES).map(axis => optionLabel(axis, run)).join('. ')}. ${t({ es: 'Cobertura en', en: 'Cover in' })} ${val('lastYear')}: ${number(last(run.cover))}. ${run.threshold ? t({ es: `Cruza un umbral en ${run.threshold}.`, en: `Crosses a threshold in ${run.threshold}.` }) : t({ es: 'No cruza un umbral.', en: 'No threshold crossed.' })} ${t({ es: 'Estado: modelado.', en: 'Status: modelled.' })}`;
+
+/* 8. THE STAGE. One world, four distances. The islands are diagrams of the model: 40 patches each,
+   in the model's order. Nothing here places Organizmo's land or the data centre. */
+const MODES = {
+  macro:     { name: { es: 'Macro', en: 'Macro' }, note: { es: 'los 36 futuros', en: 'all 36 futures' } },
+  meso:      { name: { es: 'Meso', en: 'Meso' }, note: { es: 'dos futuros, un clima', en: 'two futures, one climate' } },
+  micro:     { name: { es: 'Micro', en: 'Micro' }, note: { es: 'un futuro de cerca', en: 'one future up close' } },
+  territory: { name: { es: 'Territorio', en: 'Territory' }, note: { es: 'datos registrados', en: 'recorded data' } },
+};
+const COLOURS = { // top, left side, right side
+  field: ['#74b353', '#4b8237', '#5b9743'], grass: ['#9ccb6b', '#6f9f47', '#82b157'], bush: ['#6fae4e', '#4b8237', '#5b9743'], tree: ['#3f8f4f', '#286339', '#327645'], trunk: ['#8a5a3a', '#5f3c26', '#704a30'],
+  wet: ['#a9d7e2', '#6fa9b8', '#8bc0ce'], dry: ['#e6cd94', '#b99d63', '#cfb47a'], under: ['#6b5a49', '#43372c', '#55473a'],
+  flag: ['#e8772e', '#b4571b', '#cf6722'], pole: ['#fff', '#ccc', '#ddd'],
+};
+let mode = 'macro', seedIndex = 0, islands = [], stageKey = '';
+const findRun = (future, seed) => runs.find(run => run.seed === seed && Object.keys(AXES).every(axis => run.future[axis] === future[axis]));
+const worldA = () => picked || findRun(selectedRuns()[0].future, val('seeds')[seedIndex]);
+const worldB = () => findRun({ ...worldA().future, ...second }, worldA().seed);
+
+// A box on the grid, w cells by d cells and h pixels tall. (x, y) is its far corner on the ground.
+function box(ctx, x, y, w, d, h, hw, hh, [top, left, right]) {
+  const face = (colour, a, b, c, e) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(e[0], e[1]); ctx.fill(); };
+  const far = [x, y - h], east = [x + w * hw, y + w * hh - h], near = [x + (w - d) * hw, y + (w + d) * hh - h], west = [x - d * hw, y + d * hh - h];
+  const drop = ([px, py]) => [px, py + h];
+  face(left, west, near, drop(near), drop(west));
+  face(right, near, east, drop(east), drop(near));
+  face(top, far, east, near, west);
+}
+
+const CELLS = 5; // up close, each patch is 5 x 5 cells, so one cell is 0.04 of cover
+const cellOrder = [], cellKind = [];
+{ // a fixed, repeatable order in which the cells of each patch fill with plants
+  const random = seededRandom(7);
+  for (let p = 0; p < val('columns') * val('rows'); p++) {
+    cellOrder.push([...Array(CELLS * CELLS).keys()].map(i => [random(), i]).sort((a, b) => a[0] - b[0]).map(pair => pair[1]));
+    cellKind.push(Array.from({ length: CELLS * CELLS }, () => random()));
+  }
+}
+const order = (w, d) => [...Array(w * d).keys()].sort((a, b) => (a % w + Math.floor(a / w)) - (b % w + Math.floor(b / w)));
+
+function coverNow(run) { // between two years the cover moves smoothly, for the drawing only
+  const i = Math.floor(clock + 0.001), next = Math.min(i + 1, run.cover.length - 1), part = clamp(clock - i, 0, 1);
+  return run.patches[i].map((c, p) => c + (run.patches[next][p] - c) * part);
+}
+const yearNow = () => val('firstYear') + Math.floor(clock + 0.001);
+const hasCrossed = run => run.threshold !== null && run.threshold <= yearNow();
+
+function drawIsland(ctx, run, x, y, hw, hh, close) {
+  const columns = val('columns'), rows = val('rows'), size = close ? CELLS + 0.6 : 1, i = yearNow() - val('firstYear'), cover = coverNow(run);
+  const ground = i === 0 || run.water[i] >= val('waterNeed') ? COLOURS.wet : COLOURS.dry;
+  const at = (gx, gy) => [x + (gx - gy) * hw, y + (gx + gy) * hh], slab = hw * (close ? 1.3 : 0.8), w = columns * size, d = rows * size, inset = close ? 5 : 1;
+  const [ux, uy] = at(inset, inset);
+  box(ctx, ux, uy + slab * 2.2, w - 2 * inset, d - 2 * inset, slab, hw, hh, COLOURS.under);
+  const [mx, my] = at(inset / 2.5, inset / 2.5);
+  box(ctx, mx, my + slab * 1.2, w - inset / 1.25, d - inset / 1.25, slab, hw, hh, COLOURS.under);
+  if (!close) box(ctx, x, y + slab * 0.2, w, d, slab, hw, hh, ground);
+  for (const p of order(columns, rows)) {
+    const px = (p % columns) * size, py = Math.floor(p / columns) * size;
+    if (!close) { // from far away, one block per patch: its height is its cover
+      const c = cover[p], [bx, by] = at(px + .04, py + .04);
+      if (c > 0.04) box(ctx, bx, by - slab * .8, .92, .92, c * hw * 3.6, hw, hh, c > .55 ? COLOURS.tree : c > .3 ? COLOURS.bush : COLOURS.grass);
+      continue;
+    }
+    const [sx, sy] = at(px, py), full = cover[p] * CELLS * CELLS, grown = Array(CELLS * CELLS).fill(0);
+    box(ctx, sx, sy + slab * .2, CELLS + .45, CELLS + .45, slab, hw, hh, ground);
+    cellOrder[p].forEach((cell, rank) => { grown[cell] = clamp(full - rank, 0, 1); });
+    for (const cell of order(CELLS, CELLS)) {
+      const g = grown[cell], kind = cellKind[p][cell], cx = px + cell % CELLS + .2, cy = py + Math.floor(cell / CELLS) + .2;
+      if (g < .03) continue;
+      const block = (s, lift, h, colour) => { const [bx, by] = at(cx + (1 - s) / 2, cy + (1 - s) / 2); box(ctx, bx, by - slab * .8 - lift * hw * g, s, s, h * hw * g, hw, hh, colour); };
+      if (kind > .72) { block(.3, 0, .7, COLOURS.trunk); block(.95, .7, 1.1, COLOURS.tree); block(.6, 1.8, 1, COLOURS.tree); }
+      else if (kind > .4) block(.85, 0, .5 + kind, COLOURS.bush);
+      else block(1, 0, .4, COLOURS.grass);
+    }
+  }
+  if (hasCrossed(run)) { // a flag on the island once its cover has fallen for long enough
+    const s = close ? 2.2 : 1, [fx, fy] = at(w / 2, d / 2), tall = hw * (close ? 14 : 7);
+    box(ctx, fx, fy - slab, .3 * s, .3 * s, tall, hw, hh, COLOURS.pole);
+    box(ctx, fx, fy - slab - tall + hw * 2 * s, 2.2 * s, .3 * s, hw * 1.9 * s, hw, hh, COLOURS.flag);
+  }
+  return at(w / 2, d / 2);
+}
+
+// The recorded zones as blocks of 350 metres. There is no height data, so every block is the same height.
+const STEP = 0.35;
+let zoneCells = null;
+function cutZones() {
+  if (zoneCells) return zoneCells;
+  const probe = document.createElement('canvas').getContext('2d'), shape = new Path2D(ZONES.path), w = Math.ceil((ZONES.east - ZONES.west) / STEP), d = Math.ceil((ZONES.north - ZONES.south) / STEP), cells = [];
+  for (let gy = 0; gy < d; gy++) for (let gx = 0; gx < w; gx++)
+    if (probe.isPointInPath(shape, ZONES.west + (gx + .5) * STEP, ZONES.north - (gy + .5) * STEP, 'evenodd')) cells.push([gx, gy]);
+  return zoneCells = { w, d, cells: cells.sort((a, b) => a[0] + a[1] - b[0] - b[1]) };
+}
+
+function drawStage() {
+  const canvas = $('stage'), W = canvas.clientWidth, H = canvas.clientHeight, ratio = Math.min(2, window.devicePixelRatio || 1);
+  if (!W) return;
+  if (canvas.width !== Math.round(W * ratio) || canvas.height !== Math.round(H * ratio)) { canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio); }
+  const ctx = canvas.getContext('2d'), ink = '#fff';
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const caption = $('moment'), floats = getComputedStyle(caption).position === 'absolute', over = floats && mode !== 'macro' ? Math.min(H * .42, caption.offsetHeight + 8) : 0; // room for the caption
+  const room = H - over * (mode === 'territory' ? .72 : 1), flat = .56, flags = [];
+  islands = [];
+  const fit = (w, d, spare, width = W, height = room) => { const hw = Math.min((width - 36) / (w + d), (height - 30) / ((w + d) * flat + spare)); return [hw, hw * flat]; };
+
+  if (mode === 'macro') {
+    const stepX = val('columns') + 4, stepY = val('rows') + 2.4, groupGap = 2.6, w = stepX * 4 - 4, d = stepY * 9 + groupGap * 2 - 2.4, side = W < 640 ? 88 : 150, base = fit(w, d, 6, W - side);
+    let [hw, hh] = base, ox = (W - side / 2) / 2 - (w - d) / 2 * hw, oy = (room - (w + d) * hh) / 2 + hw * 3;
+    for (let part = 1; floats && part > .6; part -= .02) { // shrink and move up until the caption covers no island
+      hw = base[0] * part; hh = hw * flat;
+      const left = Math.min(ox, 52 + d * hw), top = Math.min(oy, 34 + hw * 5), x = caption.offsetLeft - left, y = caption.offsetTop - top - hw * 2.5;
+      if ((x / hw + y / hh) / 2 > w - .5 || part <= .62) { if (part < 1) { ox = left; oy = top; } break; }
+    }
+    const at = (gx, gy) => [ox + (gx - gy) * hw, oy + (gx + gy) * hh];
+    const places = [];
+    AXES.climate.forEach((climate, c) => AXES.response.forEach((response, r) => AXES.dataCentre.forEach((dataCentre, k) =>
+      places.push({ gx: k * stepX, gy: (c * 3 + r) * stepY + c * groupGap, run: findRun({ dataCentre, climate, response }, val('seeds')[seedIndex]) }))));
+    places.sort((a, b) => a.gx + a.gy - b.gx - b.gy);
+    const run = hovered || picked, on = anyChosen();
+    for (const p of places) {
+      const isRun = run && futureKey(run) === futureKey(p.run), [x, y] = at(p.gx, p.gy);
+      ctx.globalAlpha = on && !fits(p.run) && !isRun ? .16 : 1;
+      const [cx, cy] = drawIsland(ctx, isRun ? run : p.run, x, y, hw, hh, false);
+      islands.push({ x: cx, y: cy, run: p.run });
+      if (isRun) flags.push({ x: cx, y: cy - hw * 5, run });
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = ink;
+    ctx.font = `600 ${W < 520 ? 10 : 12}px system-ui, sans-serif`;
+    ctx.textAlign = 'left';
+    AXES.dataCentre.forEach((o, k) => { const [x, y] = at(k * stepX + 5, -1.6); ctx.fillText(o === 'announced' ? t({ es: 'Como se anunció', en: 'As announced' }) : optionName('dataCentre', o), x + 4, y - 2); });
+    ctx.textAlign = 'right';
+    AXES.climate.forEach((o, c) => { const [x, y] = at(-1.6, c * (3 * stepY + groupGap) + 1.5 * stepY); ctx.fillText(optionName('climate', o).split(',')[0], x - 4, y - 2); });
+    showFlags(flags.map(f => ({ ...f, title: futureName(f.run), text: `${t({ es: 'cobertura', en: 'cover' })} ${number(f.run.cover[yearNow() - val('firstYear')])} · ${yearNow()}` })), W);
+  } else if (mode === 'territory') {
+    const { w, d, cells } = cutZones(), [hw, hh] = fit(w, d, 4), ox = W / 2 - (w - d) / 2 * hw, oy = (room - (w + d) * hh) / 2 + 10, at = (gx, gy) => [ox + (gx - gy) * hw, oy + (gx + gy) * hh];
+    for (const [gx, gy] of cells) { const [x, y] = at(gx, gy); box(ctx, x, y + hw * 2, 1, 1, hw * 2.4, hw, hh, (gx + gy) % 2 ? COLOURS.bush : COLOURS.field); }
+    for (const s of STATIONS) {
+      const [x, y0] = at((s.at[0] - ZONES.west) / STEP, (ZONES.north - s.at[1]) / STEP), y = y0 - hw * .4, r = s.to ? 4 : 6;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = s.to ? '#14131c' : '#4d9be6'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      if (!s.to) flags.push({ x, y: y - 4, below: W < 640 && flags.length > 0, title: s.name, text: t({ es: `estación activa desde ${s.from}`, en: `active station since ${s.from}` }) });
+    }
+    const [sx, sy] = at(w + 2, d * .45), length = 5 / STEP; // a 5 km scale, and north, both along the ground
+    ctx.strokeStyle = ctx.fillStyle = ink; ctx.lineWidth = 2; ctx.font = '600 12px system-ui, sans-serif';
+    const ex = W - 18, ey = room - 16 + over * .2;
+    ctx.beginPath(); ctx.moveTo(ex - length * hw, ey - length * hh); ctx.lineTo(ex, ey); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText('5 km', ex - length * hw * .5 - 8, ey - length * hh * .5 + 14);
+    ctx.beginPath(); ctx.moveTo(22, 84); ctx.lineTo(22 + 18, 84 - 18 * flat); ctx.stroke(); ctx.textAlign = 'left'; ctx.fillText('N', 44, 84 - 18 * flat);
+    showFlags(flags, W);
+  } else {
+    const list = mode === 'meso' ? [['A', worldA()], ['B', worldB()]] : [['A', worldA()]], stack = mode === 'meso' && W < 560, w = val('columns') * (CELLS + .6), d = val('rows') * (CELLS + .6);
+    list.forEach(([id, run], n) => {
+      const width = stack ? W : W / list.length, height = stack ? room / 2 : room, left = stack ? 0 : n * width, top = stack ? n * height : 0;
+      const label = width < 520 ? 60 : 40, [hw, hh] = fit(w, d, 8, width, height - label), x = left + width / 2 - (w - d) / 2 * hw, y = top + label + (height - label - (w + d) * hh) / 2 + hw * 2;
+      drawIsland(ctx, run, x, y, hw, hh, true);
+      const i = yearNow() - val('firstYear'), water = i ? ` · ${t({ es: 'agua', en: 'water' })} ${number(run.water[i])} ${t({ es: 'de', en: 'of' })} ${number(val('waterNeed'))}` : '';
+      flags.push({ fixed: true, x: left + 12, y: top + 12, title: `${mode === 'meso' ? id + ' · ' : ''}${optionName('dataCentre', run.future.dataCentre)} · ${optionName('response', run.future.response)}`, text: `${t({ es: 'cobertura', en: 'cover' })} ${number(run.cover[i])}${water}${run.dry[i] ? t({ es: ' · año seco', en: ' · dry year' }) : ''}` });
+    });
+    showFlags(flags, W);
+  }
+}
+const futureName = run => `${optionName('dataCentre', run.future.dataCentre)} · ${optionName('climate', run.future.climate).split(',')[0]} · ${optionName('response', run.future.response)}`;
+let flagKey = '';
+function showFlags(list, W) { // labels are rebuilt only when they change, not on every frame
+  const key = JSON.stringify(list.map(f => [f.title, f.text, Math.round(f.x), Math.round(f.y)]));
+  if (key === flagKey) return;
+  flagKey = key;
+  $('labels').replaceChildren(...list.map(f => {
+    const node = el('div', { class: 'flag' + (f.fixed ? ' fixed' : f.below ? ' below' : '') }, f.title, el('span', {}, f.text));
+    node.style.left = (f.fixed ? f.x : clamp(f.x, 118, W - 118)) + 'px';
+    if (!f.fixed) node.style.setProperty('--dx', clamp(f.x - clamp(f.x, 118, W - 118), -70, 70) + 'px');
+    node.style.top = (f.fixed ? f.y : Math.max(f.y, 74)) + 'px';
+    return node;
+  }));
+}
+
+function setMode(next) { mode = next; writeStage(); }
+function writeStage() {
+  const toggle = (id, entries, isOn, act) => $(id).replaceChildren(...entries.map(([key, item]) => {
+    const button = el('button', { type: 'button', class: 'pick', 'aria-pressed': isOn(key), id: `${id}-${key}` }, el('b', {}, t(item.name)), el('span', {}, t(item.note)));
+    button.addEventListener('click', () => { act(key); $(`${id}-${key}`).focus(); });
+    return button;
+  }));
+  toggle('modes', Object.entries(MODES), key => mode === key, key => { answer = null; setMode(key); });
+  $('modes').setAttribute('aria-label', t({ es: 'Distancia', en: 'Distance' }));
+  $('stageBox').className = `stage ${mode}`;
+  $('where').textContent = `${t(MODES[mode].name)} · ${t(MODES[mode].note)}`;
+  $('clockbar').hidden = mode === 'territory';
+  if (mode === 'territory' && playing) stopClock();
+  const ground = mode === 'territory'
+    ? [['#6fae4e', { es: 'Zona de protección de alimentos', en: 'Food-protection zone' }], ['#4d9be6', { es: 'Estación del IDEAM activa', en: 'Active IDEAM station' }], ['#14131c', { es: 'Estación suspendida', en: 'Suspended station' }]]
+    : [['#3f8f4f', { es: 'Plantas: más alto, más cobertura', en: 'Plants: taller means more cover' }], ['#a9d7e2', { es: 'Suelo con agua suficiente', en: 'Ground with enough water' }], ['#e6cd94', { es: 'Suelo al que le falta agua', en: 'Ground short of water' }],
+      ['#e8772e', { es: 'Bandera: ya cruzó un umbral', en: 'Flag: has crossed a threshold' }]];
+  $('ground').replaceChildren(...ground.map(([colour, name]) => { const i = el('i'); i.style.background = colour; return el('li', {}, i, t(name)); }));
+  writeChoices();
+  stageKey = '';
+  setClock(clock);
+}
+
+// The choices under the stage. In Meso both worlds share the climate and the chance.
+function writeChoices() {
+  const place = $('choose');
+  place.hidden = mode === 'macro' || mode === 'territory';
+  if (place.hidden) { place.replaceChildren(); return; }
+  const pick = (id, label, axis, value, act) => {
+    const select = el('select', { id }, ...AXES[axis].map(o => el('option', { value: o }, optionName(axis, o))));
+    select.value = value;
+    select.addEventListener('change', () => { act(select.value); $(id).focus(); });
+    return el('div', {}, el('label', { for: id }, label), select);
+  };
+  const changeA = axis => value => {
+    const future = { ...worldA().future, [axis]: value }, seed = worldA().seed;
+    lit = null; answer = null;
+    for (const a of Object.keys(chosen)) if (chosen[a] !== 'all' && chosen[a] !== future[a]) chosen[a] = 'all';
+    picked = findRun(future, seed);
+    writeSelectors(); writeSelection();
+  };
+  const changeB = axis => value => { second[axis] = value; answer = null; writeStage(); }, A = mode === 'meso' ? 'A · ' : '', a = worldA().future;
+  place.replaceChildren(pick('pick-climate', t(AXIS_NAMES.climate), 'climate', a.climate, changeA('climate')),
+    pick('A-dataCentre', A + t(AXIS_NAMES.dataCentre), 'dataCentre', a.dataCentre, changeA('dataCentre')), pick('A-response', A + t({ es: 'Respuesta', en: 'Response' }), 'response', a.response, changeA('response')),
+    ...(mode === 'meso' ? [pick('B-dataCentre', 'B · ' + t(AXIS_NAMES.dataCentre), 'dataCentre', worldB().future.dataCentre, changeB('dataCentre')), pick('B-response', 'B · ' + t({ es: 'Respuesta', en: 'Response' }), 'response', worldB().future.response, changeB('response'))] : []));
+}
+
+// What the stage says when nobody has asked anything. Computed, like everything else.
+function momentText() {
+  const year = yearNow(), i = year - val('firstYear');
+  if (mode === 'territory') return t({
+    es: `Zonas de protección para la producción de alimentos en Tenjo (${ZONES.hectares.toLocaleString('es-CO')} hectáreas) y ${STATIONS.length} estaciones del IDEAM. El contorno es el de las zonas, distinto del límite municipal. La tierra de Organizmo y el centro de datos se dejaron por fuera a propósito.`,
+    en: `Food-production protection zones in Tenjo (${ZONES.hectares.toLocaleString('en-GB')} hectares) and ${STATIONS.length} IDEAM stations. The outline is that of the zones, which differs from the municipal boundary. Organizmo’s land and the data centre are left out on purpose.` });
+  if (mode === 'macro') {
+    const list = futuresOf(selectedRuns()), n = list.filter(f => hasCrossed(f.find(r => r.seed === val('seeds')[seedIndex]))).length, seed = val('seeds')[seedIndex];
+    const fall = val('fallingYears');
+    return i === 0 ? t({ es: `Los futuros empiezan con la misma cobertura de plantas, ${number(val('startCover'))}. Oprime «Correr» para ver cómo se separan.`, en: `The futures start with the same plant cover, ${number(val('startCover'))}. Press “Play” to see them separate.` })
+      : t({ es: `En ${year}, ${n} de ${list.length} islas ${n === 1 ? 'tiene' : 'tienen'} una bandera porque ${n === 1 ? 'perdió' : 'perdieron'} cobertura ${fall} años seguidos. Cada isla es un futuro posible de la misma tierra, en la corrida ${seed} de 3.`,
+            en: `In ${year}, ${n} of ${list.length} islands ${n === 1 ? 'has a flag because it' : 'have a flag because they'} lost cover ${fall} years in a row. Each island is one possible future for the same land, in run ${seed} of 3.` });
+  }
+  const A = worldA(), climate = shortName('climate', A.future.climate), example = picked ? '' : t({ es: ' Aún no has elegido un futuro, así que este es el primero de la lista.', en: ' You have not chosen a future yet, so this is the first on the list.' });
+  if (mode === 'micro') return t({ es: `Clima ${climate}. El modelo divide la tierra en 40 parches iguales y las plantas muestran qué parte de cada uno está cubierta. Los parches no corresponden a lugares reales.`, en: `Climate: ${climate}. The model divides the land into 40 equal patches, and the plants show how much of each one is covered. The patches do not match real places.` }) + example;
+  const gap = A.cover[i] - worldB().cover[i];
+  return t({ es: `A y B tienen el mismo clima (${climate}) y la misma lluvia al azar. En ${year}, ${Math.abs(gap) < .005 ? 'van iguales' : `${gap > 0 ? 'A' : 'B'} tiene ${number(Math.abs(gap))} más de cobertura`}.`, en: `A and B share the same climate (${climate}) and the same random rainfall. In ${year}, ${Math.abs(gap) < .005 ? 'they are level' : `${gap > 0 ? 'A' : 'B'} has ${number(Math.abs(gap))} more cover`}.` }) + example;
+}
+function writeMoment() {
+  const box = $('moment'), a = answer, status = a ? a.status : mode === 'territory' ? 'recorded' : 'modelled';
+  const body = [el('p', { class: 'caps' }, a ? `${t({ es: 'Preguntaste', en: 'You asked' })}: ${a.question}` : `Tenjo · ${mode === 'territory' ? t({ es: 'datos', en: 'data' }) : yearNow()} · ${t(MODES[mode].name)}`), el('p', {}, a ? t(a.text) : momentText())];
+  if (a && a.read) body.push(el('p', { class: 'read' }, `${t({ es: 'Leído como', en: 'Read as' })}: ${t(a.read)}`));
+  if (a && a.go) { const link = el('a', { href: a.go.href }, t(a.go.name)); body.push(el('p', { class: 'read' }, link)); }
+  if (mode === 'territory' && !a) body.push(el('p', { class: 'read' }, t({ es: 'Fuentes: ', en: 'Sources: ' }), el('a', { href: FEEDS[0].link }, 'UPRA'), ', ', el('a', { href: FEEDS[1].link }, 'IDEAM'), t({ es: ' (CC BY-SA 4.0), simplificados en bloques de 350 metros.', en: ' (CC BY-SA 4.0), simplified into blocks of 350 metres.' })));
+  if (status) body.push(tag(status));
+  if (a) {
+    const close = el('button', { type: 'button', class: 'close', 'aria-label': t({ es: 'Cerrar la respuesta', en: 'Close the answer' }) }, '×');
+    close.addEventListener('click', () => { answer = null; writeStage(); $('question').focus(); });
+    body.push(close);
+  }
+  box.setAttribute('role', playing ? 'none' : 'status');
+  box.replaceChildren(...body);
+}
+// One clock for the stage and the line on the chart.
+function setClock(value) {
+  clock = clamp(value, 0, val('lastYear') - val('firstYear'));
+  const year = yearNow(), label = playing ? t({ es: 'Pausa', en: 'Pause' }) : t({ es: 'Correr', en: 'Play' });
+  if ($('play').textContent !== label) $('play').textContent = label;
+  for (const c of Object.values(charts)) c.cursor.style.transform = `translateX(${c.x(clock)}px)`;
+  const run = hovered || picked, key = [year, lang, mode, seedIndex, anyChosen(), run && runs.indexOf(run), !!playing, answer && answer.question, Object.values(ASSUMPTIONS).map(a => a.value)].join('|');
+  if (key !== stageKey) { // words and numbers change once a year, not on every frame
+    stageKey = key;
+    $('year').value = year;
+    $('yearOut').textContent = year;
+    writeMoment();
+    $('stage').setAttribute('aria-label', `${t({ es: 'Diagrama de bloques', en: 'Block diagram' })}. ${momentText()}`);
+  }
+  drawStage();
+}
+function startClock() {
+  const end = val('lastYear') - val('firstYear'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (clock >= end) clock = 0;
+  let before = null, value = clock;
+  const tick = now => {
+    if (before !== null) value += Math.min(now - before, 1500) / 850; // a little under a second per year
+    before = now;
+    if (value >= end) { playing = null; setClock(end); return; }
+    playing = requestAnimationFrame(tick);
+    setClock(still ? Math.floor(value) : value);
+  };
+  playing = requestAnimationFrame(tick);
+  setClock(clock);
+}
+function stopClock() { cancelAnimationFrame(playing); playing = null; setClock(Math.floor(clock + 0.001)); }
+function islandAt(event) {
+  if (mode !== 'macro') return null;
+  const area = $('stage').getBoundingClientRect(), x = event.clientX - area.left, y = event.clientY - area.top;
+  let best = null, near = 40;
+  for (const island of islands) { const far = Math.hypot(island.x - x, (island.y - y) * 1.6); if (far < near) { near = far; best = island.run; } }
+  return best;
+}
+
+/* 9. RECORDED DATA on the page. Positions are kilometres east and north of 74.2° W, 4.75° N.
+   Zones: UPRA, https://www.datos.gov.co/d/sxnx-japy. Outlines simplified to about 30 metres; pieces under 2 hectares left out.
+   Stations: IDEAM, https://www.datos.gov.co/d/hp9r-jxuu. Both CC BY-SA 4.0, read on 17 December 2026. */
+const ZONES = { hectares: 9059, west: -2.18, east: 12.85, south: -0.09, north: 16.59, path: 'M11.21 16.46L11.28 16.41L11.33 16.46L11.72 16.49L11.26 16.03L11.37 16.03L11.82 15.79L11.98 15.74L12.2 15.75L12.8 15.86L12.85 15.53L12.78 15.35L12.84 15.03L12.75 14.87L12.69 14.84L12.69 14.81L12.74 14.84L12.69 14.75L12.65 14.78L12.6 14.74L12.57 14.65L12.78 14.49L12.62 14.35L12.64 14.23L12.57 14.17L12.57 14.11L12.63 14.11L12.66 14.04L12.58 13.99L12.58 13.87L12.44 13.73L12.46 13.59L12.54 13.55L12.56 13.45L12.59 13.24L12.29 12.85L12.25 12.83L12.15 12.92L12.07 12.75L11.95 12.78L11.98 12.72L12.17 12.69L12.16 12.41L12.06 12.4L11.99 12.48L11.92 12.47L12.02 12.35L12.03 12.18L11.93 12.13L11.86 11.99L11.8 11.99L11.81 11.83L11.67 11.67L11.6 11.66L11.52 11.77L11.37 11.86L11.34 11.8L11.31 11.84L11.28 11.72L11.12 11.63L11.12 11.57L11.21 11.57L11.18 11.63L11.22 11.63L11.26 11.54L11.15 11.45L11.12 11.48L11.12 11.42L11.24 11.36L11.28 11.27L11.09 11.25L11.11 11.11L10.98 11.03L10.83 10.78L10.41 10.51L10.35 10.54L10.35 10.6L10.29 10.6L10.26 10.48L10.35 10.51L10.41 10.47L10.3 10.3L10.22 10.29L10.14 10.2L10.05 10.35L9.95 10.22L9.66 10.01L9.48 9.95L9.31 9.77L9.22 9.66L9.25 9.57L9.21 9.5L8.92 9.21L8.87 8.92L8.81 8.83L8.72 8.87L8.57 8.79L8.6 8.64L8.4 8.41L8.35 8.26L8.2 8.06L8.05 7.94L8.08 7.82L8.17 7.79L8.15 7.74L7.9 7.63L7.74 7.48L7.74 7.42L7.63 7.48L7.68 7.51L7.51 7.55L7.45 7.42L7.48 7.15L6.69 6.37L6.59 6.22L5.67 5.45L5.36 4.7L4.82 3.9L4.75 3.55L4.34 2.92L4.34 2.85L5.21 1.52L5.08 1.31L5.01 1.41L5.15 1.48L5.15 1.59L5.06 1.64L4.99 1.78L4.81 1.77L4.83 1.69L4.77 1.67L4.8 1.52L4.84 1.48L4.81 1.56L4.85 1.63L5.04 1.54L4.95 1.51L4.89 1.39L4.69 1.51L4.62 1.46L4.76 1.34L4.73 1.42L4.9 1.34L4.98 1.36L4.92 1.33L4.92 1.23L5.01 1.22L4.93 1.1L4.78 1.19L4.65 1.04L4.24 1.39L4.11 1.23L3.87 1.43L4.01 1.56L4.08 1.52L4.14 1.58L4.32 1.4L4.44 1.52L4.65 1.54L4.48 1.67L4.53 1.7L4.66 1.64L4.67 1.73L4.63 1.75L4.71 1.83L4.65 1.89L4.53 1.87L4.35 1.72L4.35 1.83L4.22 1.81L4.13 1.85L3.88 1.62L3.79 1.7L3.6 1.6L3.53 1.62L3.55 1.51L3.69 1.41L3.47 1.22L3.47 1.09L3.33 1.3L3.54 1.37L3.48 1.53L3.51 1.66L3.49 1.72L3.27 1.83L3.14 2.02L3.13 2.29L3.01 2.56L2.54 2.58L2.59 2.6L2.59 2.65L1.84 3.22L1.5 2.91L1.77 2.63L1.52 2.37L1.42 2.17L1.35 2.15L1.13 2.11L0.89 2.5L0.75 2.53L0.68 2.64L0.4 2.72L0.31 2.82L0.46 3.02L0.34 3.29L0.42 3.51L0.39 3.74L0.47 3.83L0.5 3.97L0.4 4.21L0.28 4.39L-0.07 4.64L0.03 4.75L-0.11 4.92L-0.24 4.84L-0.3 4.86L-0.8 5.31L-0.86 5.29L-1.06 5.54L-0.7 5.59L-0.69 5.86L-0.65 5.86L-0.46 5.63L-0.3 5.64L-0.15 6.08L0.01 6.8L0.2 7.2L0.36 7.33L0.48 7.56L0.86 8.61L0.93 8.86L1.2 9.18L1.36 9.63L1.32 9.66L1.37 9.84L1.5 9.92L1.65 9.93L1.96 10.14L1.99 10.2L2.52 10.46L2.59 10.6L2.78 11.59L3.03 11.88L2.93 12L3.08 12.14L3.03 12.32L3.24 12.28L3.45 12.32L3.54 12.47L3.82 12.66L3.89 12.89L4.02 12.98L4.13 13.16L4.28 13.16L4.47 13.25L4.52 13.18L4.63 13.25L4.69 13.35L4.87 13.4L5.07 13.33L5.21 13.38L5.15 13.47L4.99 13.49L5.15 13.57L5.19 13.61L5.14 13.7L5.25 13.76L5.27 13.72L5.17 13.72L5.18 13.63L5.28 13.67L5.45 13.63L5.4 13.67L5.44 13.76L5.61 13.74L5.59 13.84L5.48 13.86L5.58 13.91L5.59 14.05L5.68 13.94L5.6 14.01L5.59 13.94L5.64 13.92L5.67 13.85L5.62 13.8L5.71 13.66L5.65 13.68L5.55 13.62L5.61 13.54L5.45 13.46L5.49 13.32L5.73 12.92L5.8 13.04L5.96 12.67L6 12.71L6.09 12.66L6.32 12.73L6.32 12.67L6.39 12.67L6.47 12.52L6.67 12.63L6.5 12.85L6.57 12.89L6.54 12.97L6.85 13.13L6.77 13.31L6.93 13.4L6.85 13.55L6.93 13.64L6.91 13.69L6.78 13.62L6.64 13.95L6.78 13.95L6.89 14.01L6.74 14.23L6.97 14.34L6.92 14.42L6.97 14.45L6.96 14.69L7.06 14.73L7.1 14.51L7.14 14.41L7.21 14.41L7.16 14.38L7.2 14.3L7.33 14.35L7.38 14.26L7.51 14.3L7.31 14.6L7.43 14.8L7.28 14.89L7.41 15.01L7.55 15.06L7.64 15.05L7.7 14.95L7.89 15.13L8.01 15.03L8.16 15.07L8.27 15.37L8.47 15.58L8.78 15.72L8.93 15.76L8.99 15.73L9.07 15.87L9.27 15.95L9.29 15.98L9.21 16.04L9.28 16.17L9.11 16.35L9.34 16.52L9.44 16.53L9.55 16.42L9.49 16.3L9.43 16.32L9.33 16.07L9.38 16.08L9.5 15.9L9.48 15.85L9.36 15.9L9.32 15.87L9.45 15.64L9.63 15.89L9.74 15.88L9.61 16.38L9.68 16.59L9.97 16.43L10.49 16.31L10.66 16.15L11.01 16.5ZM8.66 14.94L8.48 15.15L8.33 15.16L8.31 15.09L8.36 14.97L8.28 14.94L8.3 14.8L8.46 14.64L8.7 14.89ZM12.23 13.5L12.32 13.57L12.32 13.69L12.23 13.66L12.17 13.53L12.2 13.44ZM7.27 12.6L7.15 12.55L7.18 12.48L7.09 12.44L7.28 12.38L7.33 12.4L7.38 12.43ZM3.74 8.15L3.71 8.19L3.68 8.13L3.64 8.19L3.55 7.9L3.5 7.8L3.46 7.82L3.45 7.7L3.49 7.44L3.67 7.28L3.75 7.23L3.75 7.31L3.5 7.62L3.56 7.68L3.65 8.01ZM2.55 7.1L2.7 6.98L3.32 6.92L3.5 6.85L3.54 6.63L3.6 6.59L3.61 6.66L3.55 6.9L3.22 7.02L2.83 7.02ZM3.72 6.6L3.53 6.57L3.59 6.47L3.7 6.43L3.79 6.32L3.94 6.31L3.97 6.16L3.92 6.09L3.75 6.02L3.94 5.97L3.99 5.83L4.1 5.74L4.11 5.64L4.11 5.5L4.18 5.46L4.24 5.49L4.28 5.67L4.08 6.05L4.11 6.16L4.08 6.34L4.02 6.49L3.85 6.47ZM3.09 6.9L3.01 6.42L3.01 6.23L3.05 6.2ZM2.5 6.99L2.5 6.87L2.67 6.71L2.94 6.33L3 6.34L2.94 6.5L2.96 6.63L2.99 6.83L2.86 6.86L2.74 6.81L2.82 6.69L2.8 6.61ZM1.82 7.04L1.73 7.03L1.65 6.88L1.78 6.83L1.77 6.92L1.97 6.97L2.35 6.94L2.45 6.99L2.3 7.03ZM0.81 4.86L0.75 4.9L0.69 4.82L0.65 4.84L0.32 4.39L0.51 4.25L0.64 4.16L0.87 4.44L0.67 4.62ZM2.81 4.11L2.46 4.39L2.24 4.2L2.6 3.89ZM1.6 4.13L1.54 4.2L1.09 3.78L0.98 3.85L0.91 3.78L1 3.67L0.95 3.6L1.04 3.51L1.11 3.59L1.17 3.55L1.26 3.66L1.16 3.72ZM3.39 3.55L3.12 3.77L2.82 3.46L3.08 3.21ZM3.95 2.51L3.87 2.59L3.4 2.05L3.65 1.88L4.11 2.24L4.14 2.29L4.21 2.2L3.96 1.97L4.07 1.86L4.37 2.17L4.28 2.28L4.34 2.33L4.19 2.5L4.07 2.39ZM4.57 1.42L4.49 1.27L4.55 1.22L4.66 1.18L4.83 1.27L4.85 1.34L4.73 1.32L4.65 1.41ZM6.61 14.35L6.5 14.29L6.48 14.2L6.33 14.1L6.24 14.12L6.16 14.22L6.07 14.19L6.01 14.1L5.96 14.23L6 14.38L6.18 14.43L6.15 14.32L6.2 14.29L6.45 14.32L6.53 14.43ZM2.79 11.97L2.72 11.95L2.67 12.25L2.91 12.33L2.92 12.16L2.79 12.06ZM-0.41 4.38L-1.27 3.54L-1.53 3.19L-1.66 3.11L-1.61 3.66L-1.49 3.77L-1.47 3.87L-1.56 4L-1.7 3.99L-1.77 4.17L-1.89 4.61L-2 4.69L-2.12 4.65L-2.18 4.91L-2.1 4.86L-1.8 4.93L-1.72 5.07L-1.56 5.16L-1.59 5.19L-1.45 5.38L-1.29 5.23L-1.27 5.11L-1.13 4.97L-0.97 5.05L-0.82 4.9L-0.96 4.77L-0.73 4.53L-0.61 4.65L-0.5 4.58L-0.57 4.52ZM3.66 0.7L3.77 0.74L3.89 0.88L3.84 0.96L3.87 1.01L3.97 0.95L4.19 1.06L4.3 0.91L4.23 0.82L4.19 0.77L4.1 0.84L4 0.78L3.88 0.8L3.83 0.65L3.91 0.55L3.89 0.5L3.78 0.55ZM4.28 0.21L4.01 -0.09L3.88 0.06L4.01 0.18L4.01 0.33L4.14 0.33Z' };
+const STATIONS = [
+  { name: 'Granja Providencia', kind: { es: 'Climatológica', en: 'Climate' }, at: [-0.1, 4.69], from: 1977 },
+  { name: 'Sta. Inés', kind: { es: 'Lluvia', en: 'Rainfall' }, at: [7.39, 7.37], from: 1980 },
+  { name: 'El Hato', kind: { es: 'Lluvia', en: 'Rainfall' }, at: [5.12, 12.87], from: 1978, to: 2025 },
+  { name: 'La Esperanza', kind: { es: 'Lluvia', en: 'Rainfall' }, at: [2.22, 5.77], from: 1974, to: 2025 },
+  { name: 'Hato Alto', kind: { es: 'Meteorológica', en: 'Weather' }, at: [6.66, 9.41], from: 1993, to: 2012 },
+  { name: 'Pte. Chacal', kind: { es: 'Nivel del río', en: 'River level' }, at: [5.55, 5.53], from: 1960, to: 1968 },
+  { name: 'Pte. El Meridor', kind: { es: 'Nivel del río', en: 'River level' }, at: [7.39, 11.06], from: 1964, to: 1966 },
+  { name: 'Tenjo', kind: { es: 'Climatológica', en: 'Climate' }, at: [5.55, 12.9], from: 1943, to: 1949 },
+];
+const ACTIVE = STATIONS.filter(s => !s.to).length;
+
+function drawNino() {
+  const svg = $('oni'), W = Math.max(280, svg.parentNode.clientWidth), H = W < 640 ? 220 : 260, left = 36, right = W - 12, n = ONI.values.length, gap = (right - left) / n;
+  const x = i => left + gap * (i + .5), y = v => 34 + (H - 80) * (3 - v) / 5;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.replaceChildren(el('title', { id: 'oniName' }, t({ es: 'Índice Oceánico de El Niño, noviembre a enero, 1996 a 2025', en: 'Oceanic Niño Index, November to January, 1996 to 2025' })));
+  for (const v of [-2, -1, 0, 1, 2]) svg.append(el('line', { class: 'gridline', x1: left, x2: right, y1: y(v), y2: y(v) }), el('text', { x: left - 8, y: y(v) + 4, 'text-anchor': 'end' }, (v > 0 ? '+' : '') + v));
+  ONI.values.forEach((v, i) => {
+    const warm = v >= ONI.warm, year = ONI.first + i, g = el('g', {}, el('title', {}, `${year}: ${number(v)} °C`));
+    g.append(el('rect', { x: x(i) - gap / 2, y: 0, width: gap, height: H, fill: 'transparent' }));
+    g.append(el('line', { x1: x(i), x2: x(i), y1: y(0), y2: y(v), stroke: warm ? '#1f5f99' : '#a3a19a', 'stroke-width': warm ? 3 : 2 }));
+    if (warm) g.append(el('rect', { x: x(i) - 5, y: y(v) - 12, width: 10, height: 10, fill: '#1f5f99' }));
+    svg.append(g);
+    if (year % 5 === 0 || i === 0) if (!(W < 420 && i === 0)) svg.append(el('text', { x: x(i), y: H - 12, 'text-anchor': 'middle' }, String(year)));
+  });
+  svg.append(el('line', { x1: left, x2: right, y1: y(ONI.warm), y2: y(ONI.warm), stroke: '#1a1a1a', 'stroke-opacity': .5 }));
+  const list = ONI.values.map((v, i) => [v, ONI.first + i]).filter(([v]) => v >= ONI.warm).map(([, year]) => year);
+  svg.append(el('desc', {}, list.join(', ')));
+  $('oniIntro').textContent = t({
+    es: `De 1996 a 2025, ${NINO_YEARS} de ${n} años cerraron con El Niño. En el modelo, esa frecuencia fija la probabilidad de un año seco.`,
+    en: `From 1996 to 2025, ${NINO_YEARS} of ${n} years closed with El Niño. In the model, that share sets the chance of a dry year.` });
+  $('oniKey').replaceChildren(
+    el('li', {}, el('span', { class: 'sq', 'aria-hidden': 'true' }), t({ es: 'El Niño: +0,5 °C o más', en: 'El Niño: +0.5 °C or more' })),
+    el('li', {}, el('b', {}), t({ es: 'otro año', en: 'other year' })),
+    el('li', {}, t({ es: 'Pacífico, noviembre a enero', en: 'Pacific, November to January' })), el('li', {}, tag('recorded')));
+}
+function writeFeeds() {
+  $('feeds').replaceChildren(...FEEDS.map(f => {
+    const text = el('p', {}, t(f.what));
+    if (f.link) text.append(' ', el('a', { href: f.link }, t({ es: 'Ver la fuente', en: 'See the source' })));
+    if (f.more) text.append(' · ', el('a', { href: f.more.link }, t(f.more.name)));
+    return el('li', {}, el('span', { class: 'sq' + (f.status === 'recorded' ? '' : ' dash'), 'aria-hidden': 'true' }), el('strong', {}, t(f.name)), tag(f.status), text);
+  }));
+}
+
+/* 10. THE ASK BOX. It is a small reader of words, not an AI: it looks for the three choices, years, numbers
+   and a few kinds of question, in Spanish or English, then runs or searches the model above.
+   It always shows what it understood, and says so when it did not understand. */
+let askMode = 'if', answer = null, lit = null; // lit: the futures that answer the last question
+const both = write => { const keep = lang, out = {}; for (const l of ['es', 'en']) { lang = l; out[l] = write(); } lang = keep; return out; };
+const plain = text => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/(\d),(\d)/g, '$1.$2').replace(/[,;]/g, ' y ').replace(/[^a-z0-9.%\s]/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
+
+const CENTRE = '(data ?cent(er|re)s?|datacent(er|re)|the centre|the center|el centro|centro de datos|centros de datos)';
+const GAP = '(?:(?! (?:y|and|but|pero|con|with|if|si) ).){0,28}?'; // a "not" reaches only to the end of its own clause
+const HEARD = { // the first rule that matches wins
+  dataCentre: [
+    ['none', new RegExp(`(\\b(no|not|never|without|sin|nunca|stop|stops|stopped|cancel\\w*|block\\w*|detien\\w*|detener|frena\\w*)\\b|\\b(isn|doesn|wasn|don) t\\b)${GAP}(${CENTRE}|\\bbuil[dt]\\w*|constru\\w*)|${CENTRE}(?:(?! (?:y|and|but|pero) ).){0,14}?(\\b(no|not|never|nunca)\\b|\\b(isn|doesn) t\\b|cancel\\w*)`)],
+    ['delayed', /delay\w*|postpon\w*|aplaz\w*|retras\w*|demor\w*|(arriv\w*|lleg\w*|comes|open\w*) (late|later|tarde|mas tarde|in 2031|en 2031)/],
+    ['scaled', /scal\w* up|scal(ed|es|ing)\b|expan\w*|ampli\w*|duplic\w*|doubl\w*|(bigger|larger|huge) (data|cent)|data cent\w* (grows|gets bigger|is bigger|is larger)|centro de datos (crece|mas grande|es mas grande)/],
+    ['announced', new RegExp(`as announced|como se anuncio|segun lo anunciado|${CENTRE}.{0,24}(is built|gets built|built|arrives|comes|goes ahead|opens|se construye|construido|llega|sigue|abre)|(build|building|construir|construyen|construye|con|with) (the |a |el |un )?${CENTRE}`)],
+  ],
+  climate: [
+    ['wetter', /wetter|\bwet\b|rainier|more rain|rains more|humed[oa]s?|mas lluvi\w*|lluev\w* mas|mas lluvia/],
+    ['drier', /drier|dryer|\bdry\b|drought\w*|less rain|rains less|sequia\w*|\bsec[oa]s?\b|menos lluvi\w*|lluev\w* menos|more el nino|mas (anos de )?el nino|el nino.{0,24}(more often|more frequent|mas (seguido|frecuente|a menudo|veces))|el nino (years )?(gets|grows|increase\w*|aumenta)/],
+    ['now', /(climate|weather|clima).{0,22}(as now|as it is|same|stays|not change|n t change|como ahora|igual|no cambia|actual)|same (climate|weather)|mismo clima/],
+  ],
+  response: [
+    ['regenerative', /regenera\w*/],
+    ['conservation', /conserv\w*/],
+    ['now', /(community|organizmo|response|comunidad|respuesta).{0,26}(as now|same|nothing|no change|como ahora|igual|nada|no cambia)|do(es|ing)? nothing|(nobody|no one) (does|do|acts)|nadie (hace|actua)|no (hace|hacer|hacemos) nada/],
+  ],
+};
+function hear(text) {
+  const found = {}, not = words => new RegExp(`\\b(no|not|sin|without|never|nunca|(isn|doesn|don) t)\\b( (?!(y|and|but|pero|con|with|o|or) )\\w+){0,2} (${words})`).test(text);
+  if (not('scal\\w*|ampli\\w*|expan\\w*|delay\\w*|aplaz\\w*|retras\\w*')) text += ' as announced';
+  for (const axis of Object.keys(AXES)) found[axis] = HEARD[axis].filter(([, rule]) => rule.test(text)).map(([option]) => option);
+  if (text.endsWith(' as announced') && found.dataCentre.length) found.dataCentre = ['announced'];
+  if (not('drier|dryer|dry|less rain|rain less|mas seco|seco|menos lluvia|llueve menos|drought|sequia|wetter|mas humedo|humedo|conserv\\w*|regenera\\w*')) { // "not drier" is read as "as now"
+    if (found.climate.length && not('drier|dryer|dry|less rain|rain less|mas seco|seco|menos lluvia|llueve menos|drought|sequia|wetter|mas humedo|humedo')) found.climate = ['now'];
+    if (found.response.length && not('conserv\\w*|regenera\\w*')) found.response = ['now'];
+  }
+  if (found.dataCentre.includes('none') && !/compar|versus|\bvs\b| or | o |frente a/.test(text)) found.dataCentre = ['none'];
+  else if (found.dataCentre.some(o => o === 'delayed' || o === 'scaled') && !/announced|anuncia|anuncio/.test(text)) found.dataCentre = found.dataCentre.filter(o => o !== 'announced');
+  return found;
+}
+const yearIn = text => { const m = text.match(/\b(20\d\d)\b/); return m ? Number(m[1]) : null; };
+const coverIn = text => {
+  const percent = text.match(/(\d+(\.\d+)?) ?(%|percent|por ciento)/), loose = text.replace(/\b20\d\d\b/g, '').match(/\b(0?\.\d+|1\.0|0|1)\b/);
+  return percent ? Number(percent[1]) / 100 : loose ? Number(loose[1]) : /\bhalf\b|\bmitad\b/.test(text) ? .5 : null;
+};
+// Which value of the model a phrase is about.
+function valueIn(text, found) {
+  const climate = found.climate[0] || 'now', response = found.response[0] || 'now';
+  if (/vecin\w*|neighbo\w*/.test(text)) return 'neighbours';
+  if (/(start\w*|initial|inicial|empie\w*|de partida).{0,20}(cover|cobertura)|(cover|cobertura).{0,20}(start|initial|inicial|empie)/.test(text)) return 'startCover';
+  if (/(plant\w*|water|agua).{0,20}(need\w*|necesit\w*)|(need\w*|necesit\w*).{0,20}(plant\w*|water|agua)/.test(text)) return 'waterNeed';
+  if (/pressure|presion/.test(text)) return found.dataCentre.includes('scaled') ? 'pressure_scaled' : 'pressure_announced';
+  if (/retain\w*|retien\w*|retencion|retener/.test(text)) return 'retained_' + response;
+  if (/recover\w*|recupera\w*/.test(text)) return 'recovery_' + response;
+  if (/rain\w*|lluvia\w*|lluev\w*/.test(text)) return 'rain_' + climate;
+  if (/el nino/.test(text)) return 'ninoShare';
+  if (/(year|ano|when|cuando|date|fecha).{0,20}(arriv\w*|lleg\w*)|arrival|llegada/.test(text)) return found.dataCentre.includes('delayed') ? 'arrival_delayed' : 'arrival_announced';
+  if (/cover\b|cobertura/.test(text)) return 'startCover';
+  return null;
+}
+
+const range = (list, i, what = 'cover') => { const v = list.map(r => r[what][i]), lo = number(Math.min(...v)), hi = number(Math.max(...v)); return lo === hi ? lo : t({ es: `entre ${lo} y ${hi}`, en: `between ${lo} and ${hi}` }); };
+const listed = future => Object.entries(future).map(([axis, options]) => `${t(AXIS_NAMES[axis])}: ${[].concat(options).map(o => shortName(axis, o)).join(t({ es: ' o ', en: ' or ' }))}`).join('; ');
+const futureWord = n => t({ es: n === 1 ? 'futuro' : 'futuros', en: n === 1 ? 'future' : 'futures' });
+const THERE = { agrega: { href: '#agrega', name: { es: 'Ir a «Agrega lo que sabes»', en: 'Go to “Add what you know”' } }, valores: { href: '#valores', name: { es: 'Ver todos los valores', en: 'See every value' } }, datos: { href: '#observaciones', name: { es: 'Ver los datos', en: 'See the data' } }, campo: { href: '#campo', name: { es: 'Ver estas líneas en el campo', en: 'See these lines in the field' } } };
+
+function choose(options) { // puts the choices on the three selectors
+  lit = null; picked = null; hovered = null;
+  for (const axis of Object.keys(AXES)) chosen[axis] = options[axis] || 'all';
+}
+// Counts how far each assumption moves the result when it is changed by a fifth, up and down.
+let influenceKey = '', influenceFound = null;
+function influence() {
+  const key = Object.values(ASSUMPTIONS).map(a => a.value).join();
+  if (key === influenceKey) return influenceFound;
+  const base = crossing(runs).length, found = [];
+  for (const [name, a] of Object.entries(ASSUMPTIONS)) {
+    if (!a.range || a.group === 'reading' || !a.value) continue;
+    const keep = a.value, tries = (a.whole ? [keep - 1, keep + 1] : [keep * .8, keep * 1.2]).map(v => clamp(v, ...a.range));
+    const counts = tries.map(v => { a.value = v; const n = crossing(runAll()).length; a.value = keep; return n; });
+    found.push({ name, counts, size: Math.max(...counts.map(n => Math.abs(n - base))) });
+  }
+  influenceKey = key;
+  return influenceFound = { base, list: found.sort((a, b) => b.size - a.size) };
+}
+
+function interpret(question) {
+  const text = plain(question), has = rule => rule.test(text), found = hear(text), named = Object.keys(AXES).filter(a => found[a].length), one = Object.fromEntries(named.map(a => [a, found[a][0]]));
+  const first = val('firstYear'), end = val('lastYear'), asked = yearIn(text), year = asked && asked >= first && asked <= end ? asked : end, i = year - first;
+  const centre = has(new RegExp(CENTRE)), reply = (status, write, extra = {}) => ({ status, text: both(write), ...extra });
+  if (!text) return null;
+
+  // Things the model does not hold, or does not show on purpose.
+  const missing = n => reply('withheld', () => `${t({ es: 'El modelo no lo sabe. Le falta esto:', en: 'The model does not know. It is missing this:' })} ${t(MISSING[n].what)} ${t({ es: 'Razón', en: 'Reason' })}: ${lowerFirst(t(MISSING[n].why))}`);
+  if (has(/\b(spring|springs|wells|aquifer|manantial\w*|pozos?|nacimientos?|acuifero)\b|\ba well\b/)) return missing(1);
+  if (has(/electric\w*|energia|energy|\bpower\b|megawatt\w*|\bmw\b/)) return missing(2);
+  if (centre && !has(/pressure|presion/) && has(/how much|how many|cuant\w*|litr\w*|liter\w*|litre\w*/) && has(/water|agua|litr\w*|liter\w*/) && !has(/\b(if|si)\b/)) {
+    const a = missing(0);
+    a.text = both(() => `${t({ es: 'El modelo no lo sabe. La empresa desarrolladora no lo ha divulgado. Para correr, el modelo supone una presión de', en: 'The model does not know. The developer has not disclosed it. To run at all, the model assumes a pressure of' })} ${showValue('', val('pressure_announced'))} ${t({ es: 'sobre un índice de agua sin unidad.', en: 'on a water index without units.' })}`);
+    a.go = THERE.valores;
+    return a;
+  }
+  if (has(/\b(where|donde|location|ubicacion|queda|map|mapa|address|direccion)\b/) && (centre || has(/organizmo/)) && !has(/come from|viene|sale/)) {
+    setMode('territory');
+    return reply('withheld', () => t({ es: 'La tierra de Organizmo y el centro de datos se dejaron por fuera de esta página a propósito. El territorio que ves son zonas publicadas por la UPRA.', en: 'Organizmo’s land and the data centre are left off this page on purpose. The territory you see is made of zones published by UPRA.' }));
+  }
+
+  // What the words mean.
+  if (has(/\bmeans?\b|signific\w*|what (is|are) (a |an |the )?(plant )?(cover|threshold|future|run|patch)|que es (un |una |la |el )?(cobertura|umbral|futuro|corrida|parche)|define/)) {
+    if (has(/threshold|umbral/)) return reply(null, () => t({ es: `En este modelo, la tierra cruza un umbral cuando la cobertura media baja ${val('fallingYears')} años seguidos. Ese número es un supuesto y lo puedes cambiar.`, en: `In this model, the land crosses a threshold when average cover falls ${val('fallingYears')} years in a row. That number is an assumption, and you can change it.` }), { go: THERE.valores });
+    if (has(/cover|cobertura/)) return reply(null, () => t({ es: 'La cobertura es la parte del suelo con plantas, de 0 (nada) a 1 (todo). El modelo la calcula a partir de un valor inicial supuesto.', en: 'Cover is the share of the ground with plants, from 0 (none) to 1 (all of it). The model computes it from an assumed starting value.' }), { go: THERE.valores });
+    if (has(/(mean|signific|define|what (is|are) an?|que es una?)\w*.*(future|futuro|run|corrida|patch|parche)|(future|futuro|run|corrida|patch|parche).*(mean|signific)/)) return reply(null, () => t({ es: 'Un futuro es una combinación de tres decisiones: centro de datos, clima y respuesta de la comunidad. Cada futuro se corre tres veces, con azar distinto, sobre los mismos 40 parches de tierra.', en: 'A future is one combination of three choices: data centre, climate and community response. Each future is run three times, with different chance, on the same 40 patches of land.' }), { go: THERE.valores });
+  }
+
+  if (centre && has(/\bwill\b.*(built|build|open|happen|come|arrive)|va a (construir|llegar|abrir)|van a construir|se construira|llegara/) && !has(/\b(if|si)\b/))
+    return reply('withheld', () => t({ es: 'El modelo no predice eso. Tú eliges si el centro de datos se construye y ves qué pasa. Prueba «¿y si no se construye?».', en: 'The model does not predict that. You choose whether the data centre is built and see what follows. Try “what if it is not built?”.' }));
+
+  // Recorded data.
+  if (has(/station|estacion\w*|ideam|upra|farmland|protection|proteccion|protected|protegid\w*|territor\w*|\bmap\b|\bmapa\b|hectare\w*|hectarea\w*/) && !named.length) {
+    setMode('territory');
+    return reply('recorded', () => t({ es: `En Tenjo hay ${STATIONS.length} estaciones en el catálogo del IDEAM y ${ACTIVE} están activas: ${STATIONS.filter(s => !s.to).map(s => s.name).join(' y ')}. La UPRA publicó ${ZONES.hectares.toLocaleString('es-CO')} hectáreas de zonas de protección de alimentos. Nada de esto entra en el modelo.`, en: `IDEAM’s catalogue has ${STATIONS.length} stations in Tenjo, and ${ACTIVE} are active: ${STATIONS.filter(s => !s.to).map(s => s.name).join(' and ')}. UPRA published ${ZONES.hectares.toLocaleString('en-GB')} hectares of food-protection zones. None of this enters the model.` }), { go: THERE.datos });
+  }
+  if (has(/el nino/) && has(/how often|how many|frequen\w*|cuant\w*|frecuen\w*|cada cuanto|which years|que anos|what is|que es/))
+    return elNino();
+  function elNino() { return reply('recorded', () => t({ es: `De 1996 a 2025, ${NINO_YEARS} de ${ONI.values.length} años cerraron con El Niño, según el índice de la NOAA. El modelo supone que esos años son secos en esta tierra.`, en: `From 1996 to 2025, ${NINO_YEARS} of ${ONI.values.length} years closed with El Niño, by NOAA’s index. The model assumes those years are dry on this land.` }), { go: THERE.datos }); }
+
+  // A new value for an assumption: it fills in the form and waits for a reason.
+  const key = valueIn(text, found), bare = text.replace(/\b1996\b/g, ''), amount = key && ASSUMPTIONS[key].whole ? asked : (bare.replace(/\b20\d\d\b/g, '').match(/\b\d+(\.\d+)?\b/) || [null])[0];
+  if (key && ASSUMPTIONS[key].range && amount !== null && has(/\b(set|change|make|put|use|raise|lower|increase|reduce|pon|poner|cambia\w*|fija\w*|usa\w*|sube|baja|aumenta|reduce|if|si|were|was|fuera|fuese)\b/) && !has(/above|below|over|under|at least|sobre|encima|debajo|al menos|mas de|menos de/)) {
+    $('pick').value = key; clearErrors(); writeCurrent(); $('value').value = showValue('', Number(amount));
+    return reply('assumed', () => t({ es: `El cambio quedó escrito en el formulario: «${t(ASSUMPTIONS[key].name)}», de ${showValue(key, val(key))} a ${showValue('', Number(amount))}. Escribe tu razón y agrégalo. Hasta entonces nada cambia.`, en: `The change is filled in on the form: “${t(ASSUMPTIONS[key].name)}”, from ${showValue(key, val(key))} to ${showValue('', Number(amount))}. Write your reason and add it. Nothing changes until then.` }), { go: THERE.agrega });
+  }
+
+  // Where a value comes from.
+  if (has(/\bsources?\b|\bfuentes?\b|come from|comes from|de donde (sale|viene|salen|vienen)|measured|medid\w*|recorded|registrad\w*|real data|datos reales|\b(which|what|how many|que|cuales|cuantos)\b.{0,24}(assum\w*|supuest\w*)|made up|inventad\w*|evidence|evidencia/)) {
+    if (key) return reply(ASSUMPTIONS[key].status, () => `${t(ASSUMPTIONS[key].name)}: ${showValue(key, val(key))}. ${t({ es: 'Fuente', en: 'Source' })}: ${t(ASSUMPTIONS[key].source)}. ${t({ es: 'Estado', en: 'Status' })}: ${lowerFirst(t(STATUS[ASSUMPTIONS[key].status].name))}.`, { go: THERE.valores });
+    const all = Object.values(ASSUMPTIONS), n = status => all.filter(a => a.status === status).length;
+    return reply(null, () => t({ es: `El modelo usa ${all.length} valores. ${n('assumed')} son supuestos${n('added') ? `, ${n('added')} se agregaron en esta página` : ''} y ${n('recorded')} está registrado, la frecuencia de El Niño. Las estaciones y las zonas también son datos reales, pero no entran en el modelo.`, en: `The model uses ${all.length} values. ${n('assumed')} are assumed${n('added') ? `, ${n('added')} were added on this page` : ''} and ${n('recorded')} is recorded, how often El Niño came. The stations and zones are real data too, but they do not enter the model.` }), { go: THERE.valores });
+  }
+
+  // What moves the result most.
+  if (has(/matters? (the )?most|most important|biggest (effect|difference|influence)|influen\w*|sensitiv\w*|sensib\w*|importa mas|mas importa\w*|que pesa|pesa mas|mayor (efecto|peso|diferencia)|what drives|que mueve/)) {
+    choose({}); setMode('macro');
+    const { base, list } = influence(), spread = Object.keys(AXES).map(axis => { const counts = AXES[axis].map(o => crossing(runs.filter(r => r.future[axis] === o)).length / (futuresOf(runs).length / AXES[axis].length)); return { axis, counts, size: Math.max(...counts) - Math.min(...counts) }; }).sort((a, b) => b.size - a.size)[0];
+    return reply('modelled', () => t({
+      es: `De las tres decisiones, la que más separa los futuros es «${t(AXIS_NAMES[spread.axis])}». Entre los supuestos, cambiar un 20 % «${t(ASSUMPTIONS[list[0].name].name)}» lleva la cuenta de futuros que cruzan un umbral de ${base} a ${list[0].counts.join(' o ')}. Le sigue «${t(ASSUMPTIONS[list[1].name].name)}»: ${list[1].counts.join(' o ')}. Esto describe el modelo. Tenjo puede comportarse distinto.`,
+      en: `Of the three choices, “${t(AXIS_NAMES[spread.axis])}” separates the futures most. Among the assumptions, changing “${t(ASSUMPTIONS[list[0].name].name)}” by 20% takes the count of futures that cross a threshold from ${base} to ${list[0].counts.join(' or ')}. Next is “${t(ASSUMPTIONS[list[1].name].name)}”: ${list[1].counts.join(' or ')}. This describes the model. Tenjo may behave differently.` }), { go: THERE.valores });
+  }
+
+  const backwards = has(/what would it take|what does it take|que (haria|hace|haria?n) falta|que se necesita|how (can|could|do|might) we|how to|como (podemos|podriamos|podria|lograr|se puede|hacer)|which futures|que futuros|cuales futuros|\bkeep\b|\bstay\w*|manten\w*|\bavoid\w*|evit\w*|sostien\w*|sosten\w*|sustain\w*|\breach\w*|alcanz\w*|\bgoal\b|\bmeta\b|protect|cuidar|proteger/);
+  const what = has(/what (happens|if|would happen)|what s the effect|que pasa(ria)? si|y si\b|que ocurre/);
+  // The data centre on its own is read as "built as announced", and the answer says so.
+  if (centre && !named.length && !has(/\bwater\b|\bagua\b/) && askMode === 'if' && !backwards) { named.push('dataCentre'); one.dataCentre = 'announced'; found.dataCentre = ['announced']; }
+
+  // Two options of the same choice: put them side by side.
+  const pair = named.find(a => found[a].length > 1), comparing = has(/compar\w*|versus|\bvs\b|differen\w*|diferenci\w*|frente a/);
+  if (comparing || (pair && pair !== 'climate' && has(/ or | o | and | y /) && !has(/what would it take|que haria falta|keep|mantener/))) {
+    const axis = pair && pair !== 'climate' ? pair : named.find(a => a !== 'climate');
+    if (axis) {
+      const order = AXES[axis], [a, b] = found[axis].length > 1 ? [...found[axis]].sort((p, q) => order.indexOf(p) - order.indexOf(q)) : [order[0] === one[axis] ? order[order.length - 1] : order[0], one[axis]];
+      const rest = { dataCentre: one.dataCentre || 'announced', climate: one.climate || 'now', response: one.response || 'now' }, seed = val('seeds')[seedIndex];
+      choose({});
+      picked = findRun({ ...rest, [axis]: a }, seed);
+      Object.assign(second, { dataCentre: rest.dataCentre, response: rest.response, [axis]: b });
+      clock = i; setMode('meso');
+      const A = runs.filter(r => futureKey(r) === futureKey(picked)), B = runs.filter(r => futureKey(r) === futureKey(worldB()));
+      return reply('modelled', () => t({ es: `A es «${optionName(axis, a)}» y B es «${optionName(axis, b)}». En ${year}, la cobertura de A está ${range(A, i)} y la de B ${range(B, i)}, según la corrida. Lo demás es igual: ${listed(Object.fromEntries(Object.entries(rest).filter(([k]) => k !== axis)))}.`, en: `A is “${optionName(axis, a)}” and B is “${optionName(axis, b)}”. In ${year}, cover is ${range(A, i)} in A and ${range(B, i)} in B, depending on the run. The rest is the same: ${listed(Object.fromEntries(Object.entries(rest).filter(([k]) => k !== axis)))}.` }),
+        { read: both(() => `${t({ es: 'comparar', en: 'compare' })} ${shortName(axis, a)} / ${shortName(axis, b)}`) });
+    }
+  }
+
+  // Working backwards: which futures reach a goal?
+  if (backwards || (askMode === 'take' && !what)) {
+    const level = coverIn(text), risk = has(/threshold|umbral|collaps\w*|colaps\w*|risk|riesgo/), built = centre && !one.dataCentre && has(/built|build|constru\w*|with|con\b|even|aun|aunque/);
+    const limits = Object.fromEntries(named.map(a => [a, found[a]]));
+    if (built || (one.dataCentre === 'announced' && !has(/announced|anunci/))) limits.dataCentre = ['delayed', 'announced', 'scaled'];
+    const pool = futuresOf(runs).filter(f => Object.entries(limits).every(([axis, options]) => options.includes(f[0].future[axis])));
+    const meets = run => level !== null ? run.cover[i] >= level : risk ? !(run.threshold !== null && run.threshold <= year) : run.cover[i] >= run.cover[0] && !(run.threshold !== null && run.threshold <= year);
+    const good = pool.filter(f => f.every(meets));
+    choose({}); lit = new Set(good.map(f => futureKey(f[0]))); clock = i; setMode('macro');
+    const goal = () => level !== null ? t({ es: `cobertura de ${number(level)} o más en ${year}`, en: `cover of ${number(level)} or more in ${year}` }) : risk ? t({ es: `no cruzar un umbral hasta ${year}`, en: `no threshold crossed up to ${year}` }) : t({ es: `terminar ${year} tan verde como en ${first} y sin cruzar un umbral`, en: `be as green in ${year} as in ${first}, with no threshold crossed` });
+    const only = () => Object.keys(limits).length ? `. ${listed(limits)}` : '';
+    if (!good.length) { lit = null; return reply('modelled', () => t({ es: `Ninguno de los ${pool.length} futuros posibles lo logra en sus tres corridas. Para lograrlo habría que cambiar un supuesto o una condición.`, en: `None of the ${pool.length} possible futures does this in all three runs. To get there, an assumption or a condition would have to change.` }), { read: both(() => goal() + only()), go: THERE.agrega }); }
+    return reply('modelled', () => `${t({ es: `${good.length} de ${pool.length} futuros lo ${good.length === 1 ? 'logra' : 'logran'} en sus tres corridas.`, en: `${good.length} of ${pool.length} futures ${good.length === 1 ? 'does' : 'do'} this in all three runs.` })} ${inCommon(good, Object.keys(AXES).filter(a => !limits[a] || limits[a].length > 1), limits)}`, { read: both(() => goal() + only()), go: THERE.campo });
+  }
+
+  // Working forwards: what happens if?
+  if (named.length) {
+    const options = one; choose(options);
+    const list = selectedRuns(), futures = futuresOf(list), n = crossing(list).length, before = val('beforeYear');
+    const turn = options.dataCentre && options.dataCentre !== 'none' ? ['dataCentre', 'none'] : options.response && options.response !== 'now' ? ['response', 'now'] : options.climate && options.climate !== 'now' ? ['climate', 'now'] : options.dataCentre ? ['dataCentre', 'announced'] : null;
+    const other = turn && runs.filter(r => Object.entries({ ...options, [turn[0]]: turn[1] }).every(([axis, o]) => r.future[axis] === o));
+    const water = average(list.flatMap(r => r.water.slice(1))), need = val('waterNeed');
+    clock = i;
+    if (futures.length === 1) { picked = findRun(futures[0][0].future, val('seeds')[seedIndex]); if (turn && turn[0] !== 'climate') { Object.assign(second, { dataCentre: picked.future.dataCentre, response: picked.future.response, [turn[0]]: turn[1] }); setMode('meso'); } else setMode('micro'); }
+    else setMode('macro');
+    return reply('modelled', () => `${futures.length === 1 ? sentence() : t({ es: `${n} de ${futures.length} ${futureWord(futures.length)} ${n === 1 ? 'cruza' : 'cruzan'} un umbral antes de ${before}.`, en: `${n} of ${futures.length} ${futureWord(futures.length)} ${n === 1 ? 'crosses' : 'cross'} a threshold before ${before}.` })} ${t({ es: `En ${year} la cobertura queda ${range(list, i)}.`, en: `In ${year} cover is ${range(list, i)}.` })} ${other ? t({ es: `Con «${t(AXIS_NAMES[turn[0]])}: ${shortName(...turn)}» quedaría ${range(other, i)}.`, en: `With “${t(AXIS_NAMES[turn[0]])}: ${shortName(...turn)}” it would be ${range(other, i)}.` }) : ''} ${t({ es: `Las plantas necesitan ${number(need)} de agua al año y reciben ${number(water)} en promedio.`, en: `Plants need ${number(need)} of water a year and get ${number(water)} on average.` })}`,
+      { read: both(() => listed(options) + (asked ? ` · ${year}` : '')), go: THERE.campo });
+  }
+
+  if (has(/\bwater\b|\bagua\b/)) {
+    const at = asked ? i : Math.max(1, yearNow() - first), when = first + at, list = selectedRuns(), enough = list.filter(r => r.water[at] >= val('waterNeed')).length;
+    clock = at; if (mode === 'territory') setMode('macro');
+    return reply('modelled', () => t({ es: `En ${when}, el agua alcanza en ${enough} de ${list.length} corridas${anyChosen() ? ' de lo que elegiste' : ''}. El índice va ${range(list, at, 'water')} y las plantas necesitan ${number(val('waterNeed'))}. El suelo azul muestra dónde alcanza.`, en: `In ${when}, there is enough water in ${enough} of ${list.length} runs${anyChosen() ? ' of what you chose' : ''}. The index is ${range(list, at, 'water')}, and plants need ${number(val('waterNeed'))}. Blue ground shows where there is enough.` }), { read: both(() => `${t({ es: 'agua', en: 'water' })} · ${when}`) });
+  }
+  if (has(/el nino/)) return elNino();
+  if (has(/reset|clear|start over|show (me )?(all|everything)|all futures|todos los futuros|muestra(me)? todo|borra\w*|empezar de nuevo|de cero/)) { choose({}); setMode('macro'); return reply('modelled', () => t({ es: 'Están los 36 futuros otra vez, sin nada elegido.', en: 'All 36 futures are back, with nothing chosen.' })); }
+  if (has(/\b(play|run it|animate|corre|correr|anima|reproduc\w*)\b/)) { setMode(mode === 'territory' ? 'macro' : mode); clock = 0; startClock(); return reply('modelled', () => t({ es: 'Corriendo de 2027 a 2040.', en: 'Running from 2027 to 2040.' })); }
+
+  // What is at risk, which end greenest, and the future itself.
+  if (has(/risk|riesgo|threat\w*|amenaz\w*|peligr\w*|danger\w*|threshold\w*|umbral\w*|worst|\bpeor\w*/)) {
+    choose({}); const list = crossing(runs); lit = new Set(list.map(f => futureKey(f[0]))); clock = end - first; setMode('macro');
+    return reply('modelled', () => `${t({ es: `${list.length} de ${futuresOf(runs).length} futuros cruzan un umbral antes de ${val('beforeYear')}, es decir, pierden cobertura ${val('fallingYears')} años seguidos.`, en: `${list.length} of ${futuresOf(runs).length} futures cross a threshold before ${val('beforeYear')}, meaning they lose cover ${val('fallingYears')} years in a row.` })} ${inCommon(list, Object.keys(AXES), {})}`, { go: THERE.campo });
+  }
+  if (has(/\bbest\b|greenest|\bmejor\w*|mas verde\w*|most cover|mas cobertura/)) {
+    const top = futuresOf(runs).map(f => ({ f, low: Math.min(...f.map(r => r.cover[i])) })).sort((a, b) => b.low - a.low).slice(0, 3);
+    choose({}); lit = new Set(top.map(x => futureKey(x.f[0]))); clock = i; setMode('macro');
+    return reply('modelled', () => `${t({ es: `El modelo no dice cuál futuro es mejor. Los tres con más cobertura en ${year}:`, en: `The model does not say which future is better. The three with most cover in ${year}:` })} ${top.map(x => `${futureName(x.f[0])} (${range(x.f, i)})`).join('; ')}.`, { go: THERE.campo });
+  }
+  if (has(/\bwill\b|forecast|predict\w*|pronostic\w*|predic\w*|probab\w*|likel\w*|\bva a\b|\bvan a\b|future|futuro|pasara|sera\b/) || (asked && asked !== year)) {
+    choose({}); clock = i; setMode('macro');
+    return reply('modelled', () => `${asked && asked !== year ? t({ es: `El modelo solo va de ${first} a ${end}. `, en: `The model only runs from ${first} to ${end}. ` }) : ''}${t({ es: `El modelo no puede decir qué va a pasar. En sus 36 futuros, la cobertura en ${year} queda ${range(runs, i)}. Prueba con una condición, por ejemplo «si el clima es más seco».`, en: `The model cannot say what will happen. Across its 36 futures, cover in ${year} is ${range(runs, i)}. Try a condition, such as “if the climate is drier”.` })}`);
+  }
+  if (asked) { clock = i; setMode(mode === 'territory' ? 'macro' : mode); const list = selectedRuns(); return reply('modelled', () => t({ es: `En ${year}, la cobertura de ${anyChosen() ? 'los futuros elegidos' : 'los 36 futuros'} va ${range(list, i)}.`, en: `In ${year}, cover across ${anyChosen() ? 'the chosen futures' : 'all 36 futures'} is ${range(list, i)}.` }), { read: both(() => String(year)) }); }
+  if (has(/\b(ai|ia|chatbot|chatgpt|gpt|claude|llm|robot|artificial)\b/))
+    return reply(null, () => t({ es: 'No. Esta caja reconoce palabras y responde con el modelo, dentro de la página. No envía lo que escribes.', en: 'No. This box recognises words and answers from the model, inside the page. It does not send what you type.' }));
+  if (has(/what is (this|it)|que es (esto|esta)|help|ayuda|how does (it|this)|como funciona|who made|quien (hizo|lo hizo)|\bhello\b|\bhi\b|\bhola\b/))
+    return reply(null, () => t({ es: 'Es un modelo pequeño de 40 parches de tierra. Cada año las plantas crecen si hay agua suficiente y se pierden si falta. Tú cambias el centro de datos, el clima y la respuesta de la comunidad, y comparas lo que pasa. Sirve para ensayar y no predice lo que vendrá.', en: 'It is a small model of 40 patches of land. Each year plants grow if there is enough water and are lost if there is not. You change the data centre, the climate and the community response, and compare what happens. It is for rehearsing and does not predict what will come.' }));
+  return { status: null, missed: true, text: both(() => t({ es: 'La página no reconoció la pregunta. Puedes preguntar por el centro de datos (no construido, aplazado, como se anunció, ampliado), el clima (más húmedo, más seco), la respuesta (conservación, regenerativa), los años de 2027 a 2040 y los niveles de cobertura.', en: 'The page did not recognise the question. You can ask about the data centre (not built, delayed, as announced, scaled up), the climate (wetter, drier), the response (conservation, regenerative), years from 2027 to 2040 and levels of cover.' })) };
+}
+
+const IDEAS = {
+  if: [{ es: '¿Y si se amplía y llueve menos?', en: 'What if it is scaled up and it rains less?' }, { es: '¿Conservación o regenerativa?', en: 'Conservation or regenerative?' }, { es: '¿Qué importa más?', en: 'What matters most?' }, { es: '¿Cuánta agua usa el centro?', en: 'How much water does the centre use?' }],
+  take: [{ es: '¿Qué haría falta para mantener la mitad de la cobertura en 2040?', en: 'What would it take to keep cover at half in 2040?' }, { es: '¿Qué haría falta para evitar un umbral si el centro de datos se construye?', en: 'What would it take to avoid a threshold if the data centre is built?' }, { es: '¿Qué futuros siguen verdes con un clima más seco?', en: 'Which futures stay green in a drier climate?' }],
+};
+function ask(question) {
+  if (playing) stopClock();
+  answer = null;
+  const found = interpret(question);
+  if (!found) return;
+  answer = { question, date: new Date(), ...found };
+  writeSelectors(); writeSelection(); writeAsk();
+  if ($('stageBox').getBoundingClientRect().top > innerHeight * .75 || $('moment').getBoundingClientRect().bottom > innerHeight) $('moment').scrollIntoView({ block: 'nearest' });
+}
+function writeAsk() {
+  const tabs = { if: { es: '¿Qué pasa si…?', en: 'What happens if…?' }, take: { es: '¿Qué haría falta para…?', en: 'What would it take to…?' } };
+  $('tabs').setAttribute('aria-label', t({ es: 'Tipo de pregunta', en: 'Kind of question' }));
+  $('tabs').replaceChildren(...Object.entries(tabs).map(([key, name]) => { const b = el('button', { type: 'button', 'aria-pressed': askMode === key, id: 'tab-' + key }, t(name)); b.addEventListener('click', () => { askMode = key; writeAsk(); $('tab-' + key).focus(); }); return b; }));
+  $('question').setAttribute('aria-label', t({ es: 'Pregúntale al modelo', en: 'Ask the model' }));
+  $('question').placeholder = askMode === 'if' ? t({ es: 'Pregunta: ¿y si llueve menos y no se construye?', en: 'Ask: what if it rains less and it is not built?' }) : t({ es: 'Una meta: cobertura sobre 0,6 en 2035', en: 'A goal: cover above 0.6 in 2035' });
+  $('send').setAttribute('aria-label', t({ es: 'Preguntar', en: 'Ask' }));
+  $('ideas').replaceChildren(...IDEAS[askMode].map(idea => { const b = el('button', { type: 'button' }, t(idea)); b.addEventListener('click', () => { $('question').value = t(idea); ask(t(idea)); }); return b; }));
+}
+
+/* 11. WRITING THE PAGE. */
+function writeSelection() {
+  $('sentence').textContent = sentence();
+  weighLines();
+  showFuture();
+  writeText();
+  writeStage();
+}
+function writeText() {
+  const list = selectedRuns(), ends = list.map(r => last(r.cover)), n = list.filter(r => r.threshold !== null).length;
+  const y0 = val('firstYear'), y1 = val('lastYear');
+  $('describe').textContent = t({
+    es: `Gráfico de líneas con ${runs.length} corridas de ${y0} a ${y1}. Todas empiezan en ${number(val('startCover'))}. ${anyChosen() ? `Hay ${list.length} líneas elegidas. Estas` : 'Las líneas'} terminan en ${y1} entre ${number(Math.min(...ends))} y ${number(Math.max(...ends))}. ${n} de ${list.length} cruzan un umbral en algún año. Todo es modelado.`,
+    en: `Line chart with ${runs.length} runs from ${y0} to ${y1}. All start at ${number(val('startCover'))}. ${anyChosen() ? `${list.length} lines are chosen. They` : 'The lines'} end in ${y1} between ${number(Math.min(...ends))} and ${number(Math.max(...ends))}. ${n} of ${list.length} cross a threshold in some year. All of it is modelled.` });
+  const span = values => `${number(Math.min(...values))} – ${number(Math.max(...values))}`;
+  const head = [...Object.keys(AXES).map(a => t(AXIS_NAMES[a])), t({ es: `Cobertura en ${y1}, de la corrida más baja a la más alta`, en: `Cover in ${y1}, lowest to highest run` }), t({ es: 'Corridas que cruzan un umbral', en: 'Runs that cross a threshold' })];
+  const rows = futuresOf(list).map(future => {
+    const crossed = future.filter(r => r.threshold !== null).map(r => r.threshold).sort();
+    return el('tr', {}, ...Object.keys(AXES).map(axis => el('td', {}, optionName(axis, future[0].future[axis]))),
+      el('td', { class: 'n' }, span(future.map(r => last(r.cover)))),
+      el('td', { class: 'n' }, `${crossed.length} ${t({ es: 'de', en: 'of' })} ${future.length}${crossed.length ? ` (${crossed.join(', ')})` : ''}`));
+  });
+  $('table').replaceChildren(el('thead', {}, el('tr', {}, ...head.map(h => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...rows));
+}
+function writeSelectors() {
+  for (const axis of Object.keys(AXES)) {
+    let select = $('axis-' + axis);
+    if (!select) {
+      select = el('select', { id: 'axis-' + axis });
+      select.addEventListener('change', () => { lit = null; answer = null; chosen[axis] = select.value; if (picked && !fits(picked)) picked = null; hovered = null; $('tip').hidden = true; writeSelection(); });
+      $('axes').append(el('div', {}, el('label', { for: 'axis-' + axis }), select));
+    }
+    select.previousSibling.textContent = t(AXIS_NAMES[axis]);
+    select.replaceChildren(el('option', { value: 'all' }, axis === 'response' ? t({ es: 'Todas', en: 'All' }) : t({ es: 'Todos', en: 'All' })), ...AXES[axis].map(o => el('option', { value: o }, optionName(axis, o))));
+    select.value = chosen[axis];
+  }
+}
+function writeValues() {
+  const all = Object.values(ASSUMPTIONS), count = status => all.filter(a => a.status === status).length;
+  $('tally').textContent = t({
+    es: `El modelo usa ${all.length} valores: ${count('assumed')} supuestos${count('added') ? `, ${count('added')} agregados en esta página` : ''} y ${count('recorded')} registrado, la frecuencia de El Niño. Detrás de los números hay dos supuestos más: que un año de El Niño es seco en esta tierra, y que el centro de datos y la tierra comparten agua.`,
+    en: `The model uses ${all.length} values: ${count('assumed')} assumed${count('added') ? `, ${count('added')} added on this page` : ''} and ${count('recorded')} recorded, how often El Niño came. Two more assumptions sit behind the numbers: that an El Niño year is dry on this land, and that the data centre and the land share water.` });
+  $('statuses').replaceChildren(...Object.keys(STATUS).filter(s => !STATUS[s].hidden).map(s => el('li', {}, tag(s), ' ', t(STATUS[s].means))));
+  const item = (name, value, source, status, link) => el('li', {}, el('div', { class: 'row' }, el('span', {}, name), el('b', {}, value)), el('div', { class: 'src' }, el('span', {}, `${t({ es: 'Fuente', en: 'Source' })}: `, link ? el('a', { href: link }, source) : source), tag(status)));
+  const blocks = Object.keys(GROUPS).map(g => el('div', {}, el('h3', {}, t(GROUPS[g])), el('ul', { class: 'values' },
+    ...Object.entries(ASSUMPTIONS).filter(([, a]) => a.group === g).map(([key, a]) => item(t(a.name), showValue(key, a.value), t(a.source), a.status, a.link)))));
+  blocks.push(el('div', {}, el('h3', {}, t({ es: 'Lo que el modelo calcula', en: 'What the model computes' })), el('ul', { class: 'values' }, ...MODELLED.map(m => item(t(m), '', t(MODEL), 'modelled')))));
+  $('groups').replaceChildren(...blocks);
+}
+function writeForm() {
+  const pick = $('pick'), keep = pick.value || 'pressure_announced';
+  pick.replaceChildren(...Object.keys(GROUPS).map(g => el('optgroup', { label: t(GROUPS[g]) },
+    ...Object.entries(ASSUMPTIONS).filter(([, a]) => a.group === g && a.range).map(([key, a]) => el('option', { value: key }, t(a.name))))));
+  pick.value = keep;
+  writeCurrent();
+}
+function writeCurrent() {
+  const key = $('pick').value, a = ASSUMPTIONS[key], [lo, hi] = a.range;
+  $('now').textContent = `${t(a.name)}. ${t({ es: 'Ahora', en: 'Now' })}: ${showValue(key, a.value)}. ${t({ es: 'Fuente', en: 'Source' })}: ${t(a.source)}. ${t({ es: 'Estado', en: 'Status' })}: ${lowerFirst(t(STATUS[a.status].name))}.`;
+  $('range').textContent = t(a.whole ? { es: `Un número entero de ${showValue(key, lo)} a ${showValue(key, hi)}.`, en: `A whole number from ${showValue(key, lo)} to ${showValue(key, hi)}.` }
+                                     : { es: `Un número de ${showValue(key, lo)} a ${showValue(key, hi)}.`, en: `A number from ${showValue(key, lo)} to ${showValue(key, hi)}.` });
+}
+function writeRecord() {
+  const when = date => date.toLocaleString(lang === 'es' ? 'es-CO' : 'en-GB', { dateStyle: 'long', timeStyle: 'short' });
+  $('record').replaceChildren(...record.map(r => r.restored
+    ? el('li', {}, el('p', { class: 'small' }, when(r.date)), el('p', {}, t({ es: 'Se volvió a los supuestos iniciales.', en: 'The starting assumptions were restored.' })))
+    : el('li', {}, el('p', { class: 'small' }, `${when(r.date)} · ${r.name || t({ es: 'sin nombre', en: 'no name given' })}`),
+        el('p', {}, el('strong', {}, t(ASSUMPTIONS[r.key].name)), `: ${t({ es: 'de', en: 'from' })} ${showValue(r.key, r.from)} ${t({ es: 'a', en: 'to' })} ${showValue(r.key, r.to)}`),
+        el('p', {}, `${t({ es: 'Razón', en: 'Reason' })}: ${r.reason}`))));
+  if (!record.length) $('record').replaceChildren(el('li', { class: 'small' }, t({ es: 'Aún no hay cambios. El más reciente aparecerá primero.', en: 'No changes yet. The newest will appear first.' })));
+  const done = $('done');
+  if (!outcome) { done.replaceChildren(); return; }
+  done.replaceChildren(
+    outcome.restored ? t({ es: 'Los supuestos iniciales están de vuelta. ', en: 'The starting assumptions are back. ' }) : t({ es: 'El modelo se calculó de nuevo. ', en: 'The model ran again. ' }),
+    t({ es: `Futuros que cruzan un umbral antes de ${outcome.year}: antes ${outcome.before} de 36, ahora ${outcome.after} de 36. `, en: `Futures that cross a threshold before ${outcome.year}: ${outcome.before} of 36 before, ${outcome.after} of 36 now. ` }),
+    el('a', { href: '#campo' }, t({ es: 'Ver el campo', en: 'See the field' })));
+}
+function drawField() {
+  if (clock === null) clock = val('lastYear') - val('firstYear');
+  Object.assign($('year'), { min: val('firstYear'), max: val('lastYear') });
+  const span = `${val('firstYear')}–${val('lastYear')}`;
+  drawChart('cover', 'cover', 1, window.innerWidth < 640 ? 330 : 450, t({ es: `Cobertura vegetal media, ${span}, ${runs.length} corridas`, en: `Average plant cover, ${span}, ${runs.length} runs` }));
+}
+function writeAll() {
+  document.documentElement.lang = lang;
+  const total = Object.keys(ASSUMPTIONS).length, supposed = Object.values(ASSUMPTIONS).filter(a => a.status === 'assumed').length;
+  $('notice').textContent = t({ es: `Prototipo. ${supposed} de ${total} valores son supuestos.`, en: `Prototype. ${supposed} of ${total} values are assumed.` });
+  document.title = t({ es: 'Tenjo: un campo de futuros posibles', en: 'Tenjo: a field of possible futures' });
+  for (const b of $('langs').children) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  
+  $('tableRegion').setAttribute('aria-label', t({ es: 'Tabla de futuros', en: 'Table of futures' }));
+  const n = val('fallingYears');
+  $('markKey').textContent = t({ es: `umbral: ${n} años seguidos perdiendo cobertura`, en: `threshold: ${n} years in a row of losing cover` });
+  $('sentenceNote').textContent = t({ es: 'Un futuro cuenta si alguna de sus tres corridas cruza un umbral. La cuenta sale de valores supuestos y no prueba nada sobre Tenjo. Estado: modelado. Fuente: este modelo.', en: 'A future counts if any of its three runs crosses a threshold. The count comes from assumed values and proves nothing about Tenjo. Status: modelled. Source: this model.' });
+  writeSelectors(); drawField(); drawNino(); writeFeeds(); writeSelection(); writeAsk(); writeValues(); writeForm(); writeRecord();
+}
+
+/* 12. EVENTS. */
+for (const node of document.querySelectorAll('[data-fill]')) { const [key, l] = node.dataset.fill.split('.'); node.textContent = FILL[key][l]; }
+
+$('langs').addEventListener('click', event => {
+  if (!event.target.dataset.lang) return;
+  lang = event.target.dataset.lang;
+  clearErrors();
+  writeAll();
+});
+for (const id of ['cover']) {
+  const svg = $(id);
+  svg.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse') return;
+    hovered = nearest(charts[id], event);
+    if (id === 'cover') showTip(hovered, event);
+    weighLines(); showFuture();
+  });
+  svg.addEventListener('pointerleave', event => { if (event.pointerType !== 'mouse') return; hovered = null; $('tip').hidden = true; weighLines(); showFuture(); });
+  svg.addEventListener('click', event => {
+    hovered = null;
+    picked = nearest(charts[id], event);
+    if (picked) seedIndex = val('seeds').indexOf(picked.seed);
+    answer = null;
+    if (id === 'cover') showTip(event.pointerType === 'mouse' ? picked : null, event); // on a phone the text under the chart says it
+    weighLines(); showFuture(); writeStage();
+  });
+}
+const stepTo = () => { hovered = null; $('tip').hidden = true; picked = byCover()[$('step').value - 1]; seedIndex = val('seeds').indexOf(picked.seed); answer = null; weighLines(); showFuture(); writeStage(); };
+$('step').addEventListener('input', stepTo);
+$('step').addEventListener('focus', () => { if (!picked) stepTo(); });
+$('year').addEventListener('input', () => { stopClock(); setClock($('year').value - val('firstYear')); });
+$('stage').addEventListener('pointermove', event => { if (event.pointerType !== 'mouse') return; const run = islandAt(event); if (run !== hovered) { hovered = run; weighLines(); showFuture(); } });
+$('stage').addEventListener('pointerleave', () => { if (hovered) { hovered = null; weighLines(); showFuture(); } });
+$('stage').addEventListener('click', event => { const run = islandAt(event); if (mode !== 'macro') return; hovered = null; picked = picked === run ? null : run; answer = null; weighLines(); showFuture(); writeStage(); });
+$('ask').addEventListener('submit', event => { event.preventDefault(); ask($('question').value.trim()); });
+document.addEventListener('click', event => { if (event.target.closest && event.target.closest('a[href="#valores"]')) $('all').open = true; });
+$('play').addEventListener('click', () => playing ? stopClock() : startClock());
+$('pick').addEventListener('change', () => { clearErrors(); writeCurrent(); });
+
+function clearErrors() {
+  for (const id of ['value', 'why']) { $(id).removeAttribute('aria-invalid'); $(id + 'Err').textContent = ''; }
+}
+function fail(id, message) { $(id).setAttribute('aria-invalid', 'true'); $(id + 'Err').textContent = t(message); }
+
+// Runs the model again after a change and redraws everything.
+function recompute(details, change) {
+  const before = crossing(runs).length;
+  change();
+  runs = runAll();
+  picked = hovered = lit = answer = null;
+  $('tip').hidden = true;
+  outcome = { ...details, before, after: crossing(runs).length, year: val('beforeYear') };
+  writeAll();
+}
+$('form').addEventListener('submit', event => {
+  event.preventDefault();
+  clearErrors();
+  const key = $('pick').value, a = ASSUMPTIONS[key], text = $('value').value.trim().replace(',', '.'), to = Number(text), reason = $('why').value.trim(), name = $('who').value.trim();
+  const wrong = [];
+  if (text === '' || !Number.isFinite(to) || to < a.range[0] || to > a.range[1] || (a.whole && !Number.isInteger(to))) { fail('value', { es: 'Escribe un valor dentro de este rango.', en: 'Enter a value within this range.' }); wrong.push('value'); }
+  else if (to === a.value) { fail('value', { es: 'Ese ya es el valor actual.', en: 'That is already the current value.' }); wrong.push('value'); }
+  if (!reason) { fail('why', { es: 'Escribe una razón corta.', en: 'Write a short reason.' }); wrong.push('why'); }
+  if (wrong.length) { $(wrong[0]).focus(); return; }
+  recompute({}, () => {
+    record.unshift({ date: new Date(), key, from: a.value, to, reason, name });
+    const who = name ? { es: name, en: name } : { es: 'participante sin nombre', en: 'unnamed participant' };
+    const on = l => new Date().toLocaleDateString(l, { month: 'long', year: 'numeric' });
+    Object.assign(a, { value: to, status: 'added', source: { es: `${who.es}, ${on('es-CO')}`, en: `${who.en}, ${on('en-GB')}` } });
+  });
+  $('value').value = $('why').value = '';
+});
+$('restore').addEventListener('click', () => {
+  clearErrors();
+  if (Object.values(ASSUMPTIONS).every(a => a.status !== 'added')) return;
+  recompute({ restored: true }, () => {
+    for (const key of Object.keys(START)) Object.assign(ASSUMPTIONS[key], START[key]);
+    record.unshift({ date: new Date(), restored: true });
+  });
+});
+let width = window.innerWidth;
+window.addEventListener('resize', () => { if (window.innerWidth === width) return; width = window.innerWidth; $('tip').hidden = true; drawField(); drawNino(); weighLines(); stageKey = flagKey = ''; setClock(clock); });
+
+writeAll();
+</script>
+</body>
+</html>
